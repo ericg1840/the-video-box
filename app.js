@@ -480,6 +480,8 @@
     tvChoice = id;
     try { localStorage.setItem(TV_KEY, tvChoice); } catch (e) { /* ignore */ }
     applyTv(true);
+    // the Holiday Edition set means holiday music: tune to the season's channel (Christmas out of season)
+    if (id === "holiday" && !activeBlock().holiday) setMode(SEASON_BLOCK || "xmas");
   }
 
   function renderTvChips() {

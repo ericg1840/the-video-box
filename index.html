@@ -85,6 +85,7 @@
           <button id="ch-down" class="knob-btn" title="Channel down ( [ )" aria-label="Channel down">CH▼</button>
           <button id="ch-up" class="knob-btn" title="Channel up ( ] )" aria-label="Channel up">CH▲</button>
           <button id="vhs-toggle" class="knob-btn" title="VHS tracking glitches on/off" aria-pressed="true">VHS</button>
+          <button id="tvmode" class="knob-btn" title="TV mode: big picture for the living-room TV (T)" aria-label="TV mode">📺</button>
           <button id="share" class="knob-btn" title="Copy a link to this video (L)" aria-label="Copy a link to this video">🔗</button>
           <button id="toggle" class="knob-btn" title="Pause / play (Space)">❚❚</button>
           <button id="skip" class="knob-btn" title="Change channel: skip this video (S)">▶▶|</button>
@@ -169,8 +170,15 @@
   </div>
 
   <footer>
-    Keys: <kbd>0</kbd>–<kbd>9</kbd> dial · <kbd>Space</kbd> pause · <kbd>S</kbd> skip · <kbd>Esc</kbd> clear · <kbd>/</kbd> search · <kbd>[</kbd> <kbd>]</kbd> channel · <kbd>P</kbd> power · <kbd>L</kbd> copy link
+    Keys: <kbd>0</kbd>–<kbd>9</kbd> dial · <kbd>Space</kbd> pause · <kbd>S</kbd> skip · <kbd>Esc</kbd> clear · <kbd>/</kbd> search · <kbd>[</kbd> <kbd>]</kbd> channel · <kbd>P</kbd> power · <kbd>L</kbd> copy link · <kbd>T</kbd> TV mode
   </footer>
+
+  <!-- TV mode extras -->
+  <button id="tv-exit" class="tv-exit" type="button">✕ Exit TV mode</button>
+  <div id="tv-help" class="tv-help" role="status" aria-live="polite">
+    <span><b>▲ ▼</b> channel</span><span><b>▶</b> skip</span><span><b>OK</b> pause / play</span>
+    <span><b>0–9</b> dial a code</span><span><b>BACK</b> exit</span>
+  </div>
 
   <script src="videos.js"></script>
   <script src="app.js"></script>

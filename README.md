@@ -44,6 +44,11 @@ channels of the era: dial a 4-digit code and your video goes in line.
   falling decorations for each holiday (snow and green/red for Christmas, gold confetti for New Year's, bats
   and embers for Halloween, hearts for Valentine's). It's in the TV set picker, and "Match the channel" switches
   to it whenever you land on a holiday channel. Motion is switched off for people who prefer reduced motion.
+- **TV mode** (📺 button, or `T`) is made for the living-room TV: it goes fullscreen, hides everything but the big
+  picture and the dial display with the Coming up list, and keeps the screen awake. Remote controls work: ▲▼ change
+  channel, ▶ skips, OK pauses or plays (or turns the TV on), 0-9 dial a code, Back clears digits then exits. The cursor
+  hides itself until you move the mouse. TV browsers (Fire TV, Android/Google TV, Samsung, LG, Chromecast) start in TV mode
+  automatically, and you can open `?tv=1` anywhere to start in it.
 - **Search** the menu by artist, song, genre or code (accents and punctuation don't matter, so
   `sinead` finds Sinéad and `acdc` finds AC/DC). Press `/` to jump to the search box, `Enter` to
   order when there's exactly one match, `Esc` to clear.

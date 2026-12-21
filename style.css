@@ -1335,3 +1335,76 @@ html[data-tv="holiday"] .lt-from { color: var(--l3); }
 }
 html[data-holiday="valentine"] .knob-power { color: #b3123f; }
 html[data-holiday="valentine"] .knob-power.on { color: #0f7a35; }
+
+/* ===== TV mode: big picture, side queue, no clutter, readable from the couch ===== */
+.tv-exit, .tv-help { display: none; }
+html.tvmode body { padding-bottom: 56px; overflow: hidden; height: 100vh; }
+html.tvmode .masthead,
+html.tvmode .guide,
+html.tvmode .menu,
+html.tvmode footer,
+html.tvmode .tv-knobs,
+html.tvmode .keypad,
+html.tvmode .call-fine { display: none; }
+html.tvmode .studio {
+  grid-template-columns: minmax(0, 1fr) 400px;
+  align-items: center;
+  max-width: none;
+  height: calc(100vh - 56px);
+  padding: 2vh 2vw;
+  gap: 2vw;
+}
+html.tvmode .tv-col { display: grid; place-items: center; }
+/* size the set so the 4:3 picture fills the height that's left */
+html.tvmode .tv { width: min(100%, calc((100vh - 200px) * 1.3334 + 44px)); }
+html.tvmode .phone { zoom: 1.25; align-self: center; }
+html.tvmode .lcd-digits { font-size: 2.2rem; }
+html.tvmode:not(.awake) { cursor: none; }
+html.tvmode:not(.awake) * { cursor: none; }
+@media (max-width: 900px), (max-aspect-ratio: 1/1) {
+  html.tvmode body { overflow: auto; height: auto; }
+  html.tvmode .studio { grid-template-columns: minmax(0, 1fr); height: auto; }
+  html.tvmode .phone { zoom: 1; }
+  html.tvmode .tv { width: 100%; }
+}
+html.tvmode .tv-exit {
+  display: block;
+  position: fixed;
+  top: 12px;
+  right: 14px;
+  z-index: 60;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 2px solid #000;
+  background: var(--yellow);
+  color: var(--ink);
+  font-family: var(--chunky);
+  font-size: 0.8rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+html.tvmode.awake .tv-exit { opacity: 1; pointer-events: auto; }
+html.tvmode .tv-help {
+  position: fixed;
+  left: 50%;
+  bottom: 74px;
+  z-index: 60;
+  transform: translate(-50%, 12px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 22px;
+  padding: 10px 22px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.82);
+  border: 2px solid var(--teal);
+  font-family: var(--pixel);
+  font-size: 1.5rem;
+  letter-spacing: 0.04em;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s, transform 0.3s;
+}
+html.tvmode .tv-help.show { opacity: 1; transform: translate(-50%, 0); }
+html.tvmode .tv-help b { color: var(--yellow); font-weight: 400; margin-right: 4px; }

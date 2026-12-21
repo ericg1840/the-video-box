@@ -35,6 +35,15 @@ channels of the era: dial a 4-digit code and your video goes in line.
   the queue: the stand-by screen says "A friend sent you ...", you turn on the TV, and it plays
   first, marked "SENT BY A FRIEND". Videos you added yourself are shared as `?v=<YouTube id>`, so the
   link works for anyone even though your 99xx codes only exist in your browser.
+- **Holiday channels.** Four seasonal blocks sit in the channel guide: 🎄 Christmas (CH 25), 🎆 New Year's Eve
+  (CH 01), 🎃 Halloween (CH 31) and 💘 Valentine's Hour (CH 02), with their own videos in the 3000s (plus a few
+  favourites borrowed from the main menu). When a holiday is in season (Valentine's Feb 1-14, Halloween in
+  October, Christmas Dec 1-26, New Year's Dec 27 - Jan 2) its channel is marked ★, is the default until you
+  pick something else, and joins Auto-Rotate.
+- **Holiday Edition TV set.** A festive set with a blinking string of party lights and its own colours and
+  falling decorations for each holiday (snow and green/red for Christmas, gold confetti for New Year's, bats
+  and embers for Halloween, hearts for Valentine's). It's in the TV set picker, and "Match the channel" switches
+  to it whenever you land on a holiday channel. Motion is switched off for people who prefer reduced motion.
 - **Search** the menu by artist, song, genre or code (accents and punctuation don't matter, so
   `sinead` finds Sinéad and `acdc` finds AC/DC). Press `/` to jump to the search box, `Enter` to
   order when there's exactly one match, `Esc` to clear.
@@ -62,6 +71,10 @@ channels of the era: dial a 4-digit code and your video goes in line.
 | 2700–2799 | Indie (10) |
 | 2800–2899 | Electronic (6) |
 | 2900–2999 | Country (32) |
+| 3000–3099 | Christmas (32) |
+| 3100–3199 | New Year's (13, plus 7 borrowed from other genres) |
+| 3200–3299 | Halloween (12, plus 2 borrowed) |
+| 3300–3399 | Valentine's (9, plus 6 borrowed) |
 | 9900–9999 | Your own |
 
 Keys: `0`–`9` dial · `#` random code (within the current block) · `*`/`Esc` clear · `Space` pause · `S` skip · `/` search · `[` `]` channel · `P` power · `L` copy link.

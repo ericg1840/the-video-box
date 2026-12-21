@@ -13,6 +13,8 @@
 //   2700-2799  indie
 //   2800-2899  electronic
 //   2900-2999  country
+//   3000-3099  christmas   3100-3199  new year's
+//   3200-3299  halloween   3300-3399  valentine's
 //   9900-9999  reserved for videos viewers add themselves
 // Add entries freely using the next unused code in the genre's block:
 // { code: "1060", id: "<YouTube video id>", title: "Song", artist: "Artist", genre: "pop" }
@@ -880,4 +882,76 @@ window.VIDEO_POOL = [
   { code: "2929", id: "_l0pqnBoozs", title: "Hell Raisin' Heat of the Summer", artist: "Florida Georgia Line", genre: "country" },
   { code: "2930", id: "awzNHuGqoMc", title: "Humble And Kind", artist: "Tim McGraw", genre: "country" },
   { code: "2931", id: "-vn6QdqxK3g", title: "Don't Take The Girl", artist: "Tim McGraw", genre: "country" },
+
+  // ---- Holiday channels (3000-3399) ----
+  // Christmas
+  { code: "3000", id: "aAkMkVFwAoo", title: "All I Want for Christmas Is You", artist: "Mariah Carey", genre: "xmas" },
+  { code: "3001", id: "E8gmARGvPlI", title: "Last Christmas", artist: "Wham!", genre: "xmas" },
+  { code: "3002", id: "TFsZy9t-qDc", title: "Rockin' Around the Christmas Tree", artist: "Brenda Lee", genre: "xmas" },
+  { code: "3003", id: "RH-xd5bPKTA", title: "Do They Know It's Christmas?", artist: "Band Aid", genre: "xmas" },
+  { code: "3004", id: "j9jbdgZidu8", title: "Fairytale of New York", artist: "The Pogues", genre: "xmas" },
+  { code: "3005", id: "g_kj60DIq2M", title: "Happy Xmas (War Is Over)", artist: "John Lennon & Yoko Ono", genre: "xmas" },
+  { code: "3006", id: "WM7M7zSMJcw", title: "Merry Xmas Everybody", artist: "Slade", genre: "xmas" },
+  { code: "3007", id: "IJPc7esgvsA", title: "I Wish It Could Be Christmas Everyday", artist: "Wizzard", genre: "xmas" },
+  { code: "3008", id: "ZshJJfhc1I4", title: "Driving Home for Christmas", artist: "Chris Rea", genre: "xmas" },
+  { code: "3009", id: "N-PyWfVkjZc", title: "Merry Christmas Everyone", artist: "Shakin' Stevens", genre: "xmas" },
+  { code: "3010", id: "0bhsXykXxfg", title: "It's Beginning to Look a Lot Like Christmas", artist: "Michael Bublé", genre: "xmas" },
+  { code: "3011", id: "EM2Fnp_qnE8", title: "Underneath the Tree", artist: "Kelly Clarkson", genre: "xmas" },
+  { code: "3012", id: "nlR0MkrRklg", title: "Santa Tell Me", artist: "Ariana Grande", genre: "xmas" },
+  { code: "3013", id: "LUjn3RpkcKY", title: "Mistletoe", artist: "Justin Bieber", genre: "xmas" },
+  { code: "3014", id: "ZnDmmiiFSUU", title: "Jingle Bell Rock", artist: "Bobby Helms", genre: "xmas" },
+  { code: "3015", id: "cbZTfrhcamA", title: "It's the Most Wonderful Time of the Year", artist: "Andy Williams", genre: "xmas" },
+  { code: "3016", id: "v5ryZdpEHqM", title: "White Christmas", artist: "Bing Crosby", genre: "xmas" },
+  { code: "3017", id: "HhiUOCo8LYQ", title: "Santa Claus Is Comin' to Town", artist: "The Jackson 5", genre: "xmas" },
+  { code: "3018", id: "3KK6sMo8NBY", title: "Blue Christmas", artist: "Elvis Presley", genre: "xmas" },
+  { code: "3019", id: "vf4ZXBzbAio", title: "Christmas (Baby Please Come Home)", artist: "Darlene Love", genre: "xmas" },
+  { code: "3020", id: "PhKVSZsRxQM", title: "This Christmas", artist: "Donny Hathaway", genre: "xmas" },
+  { code: "3021", id: "OR07r0ZMFb8", title: "Christmas in Hollis", artist: "Run-D.M.C.", genre: "xmas" },
+  { code: "3022", id: "G2bx3FzgJ6o", title: "Oh Santa! ft. Ariana Grande, Jennifer Hudson", artist: "Mariah Carey", genre: "xmas" },
+  { code: "3023", id: "WSUFzC6_fp8", title: "Carol of the Bells", artist: "Pentatonix", genre: "xmas" },
+  { code: "3024", id: "Rnil5LyK_B0", title: "Let It Snow! Let It Snow! Let It Snow!", artist: "Dean Martin", genre: "xmas" },
+  { code: "3025", id: "94Ye-3C1FC8", title: "Wonderful Christmastime", artist: "Paul McCartney", genre: "xmas" },
+  { code: "3026", id: "3ZT9_H4-hbM", title: "You Make It Feel Like Christmas ft. Blake Shelton", artist: "Gwen Stefani", genre: "xmas" },
+  { code: "3027", id: "z1rYmzQ8C9Q", title: "Christmas Lights", artist: "Coldplay", genre: "xmas" },
+  { code: "3028", id: "nAtNjRTQ3_w", title: "The Christmas Song", artist: "Nat King Cole", genre: "xmas" },
+  { code: "3029", id: "-Z6AnCRjWX0", title: "DJ Play a Christmas Song", artist: "Cher", genre: "xmas" },
+  { code: "3030", id: "N8NcQzMQN_U", title: "Feliz Navidad", artist: "José Feliciano", genre: "xmas" },
+  { code: "3031", id: "V3EYjVPRClU", title: "Santa's Coming for Us", artist: "Sia", genre: "xmas" },
+  // New Year's
+  { code: "3100", id: "3Uo0JAUWijM", title: "Happy New Year", artist: "ABBA", genre: "newyear" },
+  { code: "3101", id: "Aop6YF1Xqqg", title: "Auld Lang Syne (The New Year's Anthem)", artist: "Mariah Carey", genre: "newyear" },
+  { code: "3102", id: "3GwjfUFyY6M", title: "Celebration", artist: "Kool & The Gang", genre: "newyear" },
+  { code: "3103", id: "KkvTYrFIxNM", title: "New Year's Day", artist: "Taylor Swift", genre: "newyear" },
+  { code: "3104", id: "2Abk1jAONjw", title: "Just Dance ft. Colby O'Donis", artist: "Lady Gaga", genre: "newyear" },
+  { code: "3105", id: "jeYCyCaK_5k", title: "New Year's Day", artist: "U2", genre: "newyear" },
+  { code: "3106", id: "eFTLKWw542g", title: "We Didn't Start the Fire", artist: "Billy Joel", genre: "newyear" },
+  { code: "3107", id: "pa14VNsdSYM", title: "Only Girl (In the World)", artist: "Rihanna", genre: "newyear" },
+  { code: "3108", id: "XjVNlG5cZyQ", title: "Raise Your Glass", artist: "P!nk", genre: "newyear" },
+  { code: "3109", id: "WYX0sjP6Za8", title: "Club Tropicana", artist: "Wham!", genre: "newyear" },
+  { code: "3110", id: "6dYWe1c3OyU", title: "I Will Survive", artist: "Gloria Gaynor", genre: "newyear" },
+  { code: "3111", id: "OiC1rgCPmUQ", title: "Dance The Night", artist: "Dua Lipa", genre: "newyear" },
+  { code: "3112", id: "fJbbTjBur4k", title: "Auld Lang Syne", artist: "Frank Sinatra & Dean Martin", genre: "newyear" },
+  // Halloween
+  { code: "3200", id: "4V90AmXnguw", title: "Thriller", artist: "Michael Jackson", genre: "halloween" },
+  { code: "3201", id: "Fe93CLbHjxQ", title: "Ghostbusters", artist: "Ray Parker Jr.", genre: "halloween" },
+  { code: "3202", id: "NF69rFld9zQ", title: "Monster Mash", artist: "Bobby \"Boris\" Pickett", genre: "halloween" },
+  { code: "3203", id: "EqQuihD0hoI", title: "Dragula", artist: "Rob Zombie", genre: "halloween" },
+  { code: "3204", id: "OBeVDXx1bIQ", title: "This Is Halloween", artist: "Danny Elfman", genre: "halloween" },
+  { code: "3205", id: "HUHC9tYz8ik", title: "bury a friend", artist: "Billie Eilish", genre: "halloween" },
+  { code: "3206", id: "Dy4HA3vUv2c", title: "(Don't Fear) The Reaper", artist: "Blue Öyster Cult", genre: "halloween" },
+  { code: "3207", id: "7YvAYIJSSZY", title: "Somebody's Watching Me", artist: "Rockwell", genre: "halloween" },
+  { code: "3208", id: "FPoKiGQzbSQ", title: "Get Ur Freak On", artist: "Missy Elliott", genre: "halloween" },
+  { code: "3209", id: "Qq4j1LtCdww", title: "Poison", artist: "Alice Cooper", genre: "halloween" },
+  { code: "3210", id: "zUQiUFZ5RDw", title: "Bad Moon Rising", artist: "Creedence Clearwater Revival", genre: "halloween" },
+  { code: "3211", id: "LOZuxwVk7TU", title: "Toxic", artist: "Britney Spears", genre: "halloween" },
+  // Valentine's
+  { code: "3300", id: "AqPBfbLoF_M", title: "Let's Get It On", artist: "Marvin Gaye", genre: "valentine" },
+  { code: "3301", id: "vGJTaP6anOU", title: "Can't Help Falling in Love", artist: "Elvis Presley", genre: "valentine" },
+  { code: "3302", id: "1qJU8G7gR_g", title: "At Last", artist: "Etta James", genre: "valentine" },
+  { code: "3303", id: "CUmOFqQRkco", title: "My Heart Will Go On", artist: "Céline Dion", genre: "valentine" },
+  { code: "3304", id: "fPMoLEjM_K4", title: "Can't Get Enough of Your Love, Babe", artist: "Barry White", genre: "valentine" },
+  { code: "3305", id: "mHONNcZbwDY", title: "Hello", artist: "Lionel Richie", genre: "valentine" },
+  { code: "3306", id: "k2C5TjS2sh4", title: "It Must Have Been Love", artist: "Roxette", genre: "valentine" },
+  { code: "3307", id: "ViwtNLUqkMY", title: "Crazy in Love ft. JAY-Z", artist: "Beyoncé", genre: "valentine" },
+  { code: "3308", id: "Ixrje2rXLMA", title: "Jolene", artist: "Dolly Parton", genre: "valentine" },
 ];

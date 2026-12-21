@@ -117,6 +117,9 @@
     tvSet: document.querySelector(".tv"),
     chinCh: $("chin-ch"),
     shareBtn: $("share"),
+    tvModeBtn: $("tvmode"),
+    tvExit: $("tv-exit"),
+    tvHelp: $("tv-help"),
     linkNote: $("link-note"),
     tvChips: $("tv-chips"),
     screen: document.querySelector(".tv-screen"),
@@ -1064,8 +1067,86 @@
     }
   });
 
+  // ---------- TV mode: big picture, remote-friendly keys, fullscreen, screen kept awake ----------
+
+  const root = document.documentElement;
+  const TV_UA = /SmartTV|Tizen|Web0S|WebOS|AFT[A-Z]|GoogleTV|Android TV|CrKey|Roku|HbbTV/i;
+  let tvMode = false;
+  let wakeLock = null;
+  let awakeTimer = 0;
+  let helpTimer = 0;
+
+  function showTvHelp() {
+    els.tvHelp.classList.add("show");
+    clearTimeout(helpTimer);
+    helpTimer = setTimeout(() => els.tvHelp.classList.remove("show"), 7000);
+  }
+
+  async function holdScreenAwake() {
+    try {
+      if (tvMode && "wakeLock" in navigator && !wakeLock) {
+        wakeLock = await navigator.wakeLock.request("screen");
+        wakeLock.addEventListener("release", () => { wakeLock = null; });
+      }
+    } catch (e) { /* not allowed or not supported: fine */ }
+  }
+
+  function setTvMode(on, fromFullscreenExit) {
+    if (on === tvMode) return;
+    tvMode = on;
+    root.classList.toggle("tvmode", on);
+    els.tvModeBtn.setAttribute("aria-pressed", String(on));
+    if (on) {
+      try {
+        const p = root.requestFullscreen && root.requestFullscreen();
+        if (p && p.catch) p.catch(() => {});
+      } catch (e) { /* ignore */ }
+      holdScreenAwake();
+      showTvHelp();
+      window.scrollTo(0, 0);
+      if (!poweredOn) els.power.focus({ preventScroll: true });
+    } else {
+      clearTimeout(helpTimer);
+      els.tvHelp.classList.remove("show");
+      if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+      if (!fromFullscreenExit && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    }
+  }
+
+  // moving the mouse or touching a key wakes the cursor and the exit button for a few seconds
+  function wake() {
+    root.classList.add("awake");
+    clearTimeout(awakeTimer);
+    awakeTimer = setTimeout(() => root.classList.remove("awake"), 3000);
+  }
+  document.addEventListener("mousemove", wake);
+  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && tvMode) setTvMode(false, true); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) holdScreenAwake(); });
+  els.tvModeBtn.addEventListener("click", () => setTvMode(!tvMode));
+  els.tvExit.addEventListener("click", () => setTvMode(false));
+
+  // Remote-control keys (a TV remote's D-pad sends arrow keys, OK sends Enter, Back sends Escape/Backspace).
+  function tvRemoteKey(e) {
+    switch (e.key) {
+      case "ArrowUp": case "ChannelUp": stepChannel(1); return true;
+      case "ArrowDown": case "ChannelDown": stepChannel(-1); return true;
+      case "ArrowRight": case "MediaTrackNext": skip(); return true;
+      case "ArrowLeft": showTvHelp(); return true;
+      case "Enter": case "MediaPlayPause":
+        if (!poweredOn) powerOn(); else togglePlay();
+        return true;
+      case "Escape": case "Backspace": case "GoBack": case "BrowserBack":
+        if (dialed) pressKey("*"); else setTvMode(false);
+        return true;
+      default: return false;
+    }
+  }
+
   document.addEventListener("keydown", (e) => {
     if (e.target.matches("input, textarea, select") || e.metaKey || e.ctrlKey || e.altKey) return;
+    wake();
+    if (tvMode && !(e.key === "Enter" && e.target.matches("button")) && tvRemoteKey(e)) { e.preventDefault(); return; }
+    if (e.key === "t" || e.key === "T") { e.preventDefault(); setTvMode(!tvMode); return; }
     if (/^[0-9]$/.test(e.key) || e.key === "#" || e.key === "*") { e.preventDefault(); pressKey(e.key); }
     else if (e.key === "Escape" || e.key === "Backspace") { e.preventDefault(); pressKey("*"); }
     else if (e.key === " " && !e.target.matches("button")) { e.preventDefault(); if (!poweredOn) powerOn(); else togglePlay(); }
@@ -1086,4 +1167,11 @@
   renderMenuTabs();
   renderMenu();
   renderTicker();
+  // TV browsers (and ?tv=1) start in TV mode; fullscreen itself needs a click or key press first
+  if (TV_UA.test(navigator.userAgent) || new URLSearchParams(location.search).get("tv") === "1") {
+    tvMode = true;
+    root.classList.add("tvmode");
+    els.tvModeBtn.setAttribute("aria-pressed", "true");
+    els.power.focus({ preventScroll: true });
+  }
 })();

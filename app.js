@@ -31,10 +31,28 @@
     { id: "70s", name: "70s Console", sub: "Wood grain & rotary dials", color: "#ff7a1a" },
     { id: "80s", name: "80s Black Box", sub: "Black plastic & neon", color: "#ff2bd6" },
     { id: "2000s", name: "2000s Flat Screen", sub: "Wide, glossy & slim", color: "#3aa0ff" },
-    { id: "auto", name: "Match the channel", sub: "The set changes with the decade", color: "#ffe23d" },
+    { id: "holiday", name: "Holiday Edition", sub: "Party lights & seasonal colours", color: "#ff3b4e" },
+    { id: "auto", name: "Match the channel", sub: "The set changes with the decade or holiday", color: "#ffe23d" },
   ];
   const TV_BY_ID = Object.fromEntries(TV_SETS.map((t) => [t.id, t]));
-  const TV_FOR_BLOCK = { "70s": "70s", "80s": "80s", "2000s": "2000s" }; // every other block uses the 90s set
+  const TV_FOR_BLOCK = { "70s": "70s", "80s": "80s", "2000s": "2000s", xmas: "holiday", newyear: "holiday", halloween: "holiday", valentine: "holiday" }; // every other block uses the 90s set
+  // Holiday seasons: [month, day] ranges (month 0 = January). The season's channel is the default
+  // until you pick something else, and it joins Auto-Rotate. New Year's wraps over the year end.
+  const SEASONS = [
+    { block: "valentine", from: [1, 1], to: [1, 14] },
+    { block: "halloween", from: [9, 1], to: [9, 31] },
+    { block: "xmas", from: [11, 1], to: [11, 26] },
+    { block: "newyear", from: [11, 27], to: [0, 2] },
+  ];
+  const SEASON_BLOCK = (function () {
+    const now = new Date();
+    const md = now.getMonth() * 100 + now.getDate();
+    const hit = SEASONS.find((x) => {
+      const f = x.from[0] * 100 + x.from[1], t = x.to[0] * 100 + x.to[1];
+      return f <= t ? md >= f && md <= t : md >= f || md <= t;
+    });
+    return hit ? hit.block : null;
+  })();
   const OSD_MS = 2600;              // how long the "CH 08" display stays up
   const THURSDAY = new Date().getDay() === 4;
   // ch = the channel number shown on the TV's on-screen display
@@ -47,12 +65,24 @@
     { id: "2000s", ch: 12, name: "2000s Flashback", tag: "00s", sub: "Y2K pop & nu-metal", genres: ["2000s"], color: "#ffe23d" },
     { id: "country", ch: 13, name: "Country Roads", tag: "CNTRY", sub: "Boots, trucks & heartbreak", genres: ["country"], color: "#ff7a1a" },
     { id: "throwback", ch: 14, name: THURSDAY ? "Throwback Thursday" : "Throwback Mix", tag: "MIX", sub: "70s · 80s · 90s", genres: ["70s", "80s", "90s", "90s-rock"], color: "#7b3cff" },
+    // Holiday channels: their own videos (3000s) plus a few favourites from the main menu (extra = video ids)
+    { id: "xmas", ch: 25, name: "🎄 Christmas Channel", tag: "XMAS", sub: "Carols, classics & sleigh bells", genres: ["xmas"], color: "#e0243c", holiday: true },
+    { id: "newyear", ch: 1, name: "🎆 New Year's Eve", tag: "NYE", sub: "Countdown party hits", genres: ["newyear"], color: "#e6b422", holiday: true,
+      extra: ["QGJuMBdaqIw", "rblt2EtFfC4", "hHUbLv4ThOo", "eH3giaIzONA", "PIb6AZdTr-A", "uSD4vsh1zDA", "OPf0YbXqDm0"] },
+    { id: "halloween", ch: 31, name: "🎃 Halloween Spooktacular", tag: "BOO", sub: "Monster mashes & creepy classics", genres: ["halloween"], color: "#ff7a1a", holiday: true,
+      extra: ["qeMFqkcPYcg", "Ypkv0HeUvTc"] },
+    { id: "valentine", ch: 2, name: "💘 Valentine's Hour", tag: "LUV", sub: "Slow jams & love songs", genres: ["valentine"], color: "#ff4d8d", holiday: true,
+      extra: ["3JWTaaS7LdU", "LjhCEhWiKXk", "WQnAxOQxQIU", "JkK8g6FMEXE", "Y0pdQU87dc8", "2Vv-BfVoq4g"] },
     { id: "auto", ch: 15, name: "Auto-Rotate", tag: "AUTO", sub: `A new block every ${AUTO_EVERY} videos`, genres: null, color: "#ffe23d" },
   ];
   const BLOCK_BY_ID = Object.fromEntries(BLOCKS.map((b) => [b.id, b]));
-  const AUTO_ROTATION = ["70s", "80s", "90s", "grunge", "2000s", "country"];
+  const AUTO_ROTATION = ["70s", "80s", "90s", "grunge", "2000s", "country"].concat(SEASON_BLOCK ? [SEASON_BLOCK] : []);
 
   const GENRE_LABELS = {
+    xmas: "Christmas",
+    newyear: "New Year's",
+    halloween: "Halloween",
+    valentine: "Valentine's",
     pop: "Pop",
     rock: "Rock",
     "70s": "70s",
@@ -207,9 +237,9 @@
   function loadMode() {
     try {
       const saved = localStorage.getItem(MODE_KEY);
-      return BLOCK_BY_ID[saved] ? saved : "all";
+      return BLOCK_BY_ID[saved] ? saved : (SEASON_BLOCK || "all");
     } catch (e) {
-      return "all";
+      return SEASON_BLOCK || "all";
     }
   }
 
@@ -220,7 +250,7 @@
   // Videos the phantom callers may request right now.
   function blockPool() {
     const b = activeBlock();
-    return catalog().filter((v) => !broken.has(v.id) && (!b.genres || b.genres.includes(v.genre)));
+    return catalog().filter((v) => !broken.has(v.id) && (!b.genres || b.genres.includes(v.genre) || (b.extra && b.extra.includes(v.id))));
   }
 
   function resetUpcoming() {
@@ -416,9 +446,9 @@
   function loadTv() {
     try {
       const saved = localStorage.getItem(TV_KEY);
-      return TV_BY_ID[saved] ? saved : "90s";
+      return TV_BY_ID[saved] ? saved : (SEASON_BLOCK ? "auto" : "90s");
     } catch (e) {
-      return "90s";
+      return SEASON_BLOCK ? "auto" : "90s";
     }
   }
 
@@ -430,8 +460,12 @@
   function applyTv(animate) {
     const tv = currentTv();
     const root = document.documentElement;
-    const changed = root.dataset.tv !== tv;
+    // which holiday's colours the Holiday Edition set wears: the channel's own, else the current season's
+    const hb = activeBlock();
+    const holiday = tv === "holiday" ? (hb.holiday ? hb.id : (SEASON_BLOCK || "xmas")) : "";
+    const changed = root.dataset.tv !== tv || (root.dataset.holiday || "") !== holiday;
     root.dataset.tv = tv;
+    if (holiday) root.dataset.holiday = holiday; else delete root.dataset.holiday;
     if (changed && animate && poweredOn) {
       els.tvSet.classList.remove("swap");
       void els.tvSet.offsetWidth; // restart the animation
@@ -549,8 +583,9 @@
       btn.className = "block-chip";
       btn.style.setProperty("--c", b.color);
       btn.setAttribute("aria-pressed", String(b.id === mode));
-      btn.title = b.sub;
-      btn.textContent = b.name;
+      const inSeason = b.id === SEASON_BLOCK;
+      btn.title = inSeason ? `${b.sub} · in season now` : b.sub;
+      btn.textContent = inSeason ? `${b.name} ★` : b.name;
       btn.addEventListener("click", () => setMode(b.id));
       els.guideChips.appendChild(btn);
     });

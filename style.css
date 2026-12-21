@@ -1230,3 +1230,108 @@ html[data-tv="90s"] .knob-btn:active { transform: translateY(2px); box-shadow: i
 @media (max-width: 520px) {
   .link-note { font-size: 1.05rem; margin-top: 8px; }
 }
+
+/* ===== Holiday Edition: party lights, seasonal colours, falling snow / confetti / embers / hearts ===== */
+html[data-holiday="xmas"] {
+  --hA: #c0152f; --hA2: #6d0a1a; --hB: #1f8a4c; --hC: #ffd76a; --hT: #fff; --hBg: #0a1a12;
+  --hGlow: rgba(255, 59, 78, 0.4); --l1: #ff3b3b; --l2: #ffd76a; --l3: #3bd16f; --l4: #3aa0ff;
+  --hDeco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Ccircle cx='30' cy='40' r='3' fill='%23fff' fill-opacity='0.85'/%3E%3Ccircle cx='110' cy='10' r='2' fill='%23fff' fill-opacity='0.85'/%3E%3Ccircle cx='190' cy='90' r='4' fill='%23fff' fill-opacity='0.9'/%3E%3Ccircle cx='270' cy='30' r='2.5' fill='%23fff' fill-opacity='0.85'/%3E%3Ccircle cx='60' cy='150' r='2' fill='%23fff' fill-opacity='0.85'/%3E%3Ccircle cx='140' cy='200' r='3.5' fill='%23fff' fill-opacity='0.85'/%3E%3Ccircle cx='230' cy='170' r='2' fill='%23fff' fill-opacity='0.85'/%3E%3Ccircle cx='320' cy='140' r='3' fill='%23fff' fill-opacity='0.85'/%3E%3Ccircle cx='90' cy='280' r='4' fill='%23fff' fill-opacity='0.9'/%3E%3Ccircle cx='200' cy='310' r='2.5' fill='%23fff' fill-opacity='0.85'/%3E%3Ccircle cx='300' cy='260' r='3' fill='%23fff' fill-opacity='0.85'/%3E%3Ccircle cx='20' cy='330' r='2' fill='%23fff' fill-opacity='0.85'/%3E%3C/svg%3E"); --hMove: holiday-fall;
+}
+html[data-holiday="newyear"] {
+  --hA: #d9b44a; --hA2: #6d5410; --hB: #17172a; --hC: #fff3c4; --hT: #ffe9a0; --hBg: #07071a;
+  --hGlow: rgba(255, 215, 106, 0.4); --l1: #ffd76a; --l2: #c9d2ff; --l3: #ff4d8d; --l4: #19e3d0;
+  --hDeco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cpolygon points='40.0%2C41.0 42.4%2C46.7 48.6%2C47.2 43.9%2C51.3 45.3%2C57.3 40.0%2C54.0 34.7%2C57.3 36.1%2C51.3 31.4%2C47.2 37.6%2C46.7' fill='%23ffd76a'/%3E%3Crect x='120' y='20' width='8' height='14' fill='%23ff4d8d' transform='rotate(25 124.0 27.0)'/%3E%3Crect x='200' y='100' width='8' height='14' fill='%2319e3d0' transform='rotate(-40 204.0 107.0)'/%3E%3Cpolygon points='290.0%2C53.0 291.9%2C57.5 296.7%2C57.8 293.0%2C61.0 294.1%2C65.7 290.0%2C63.1 285.9%2C65.7 287.0%2C61.0 283.3%2C57.8 288.1%2C57.5' fill='%23fff'/%3E%3Crect x='70' y='160' width='8' height='14' fill='%23ffe23d' transform='rotate(60 74.0 167.0)'/%3E%3Cpolygon points='160.0%2C200.0 162.6%2C206.4 169.5%2C206.9 164.3%2C211.4 165.9%2C218.1 160.0%2C214.5 154.1%2C218.1 155.7%2C211.4 150.5%2C206.9 157.4%2C206.4' fill='%23ffd76a'/%3E%3Crect x='260' y='200' width='8' height='14' fill='%23ff4d8d' transform='rotate(10 264.0 207.0)'/%3E%3Ccircle cx='330' cy='140' r='3' fill='%23ffd76a' fill-opacity='0.9'/%3E%3Crect x='30' y='290' width='8' height='14' fill='%237b3cff' transform='rotate(-20 34.0 297.0)'/%3E%3Cpolygon points='210.0%2C313.0 211.9%2C317.5 216.7%2C317.8 213.0%2C321.0 214.1%2C325.7 210.0%2C323.1 205.9%2C325.7 207.0%2C321.0 203.3%2C317.8 208.1%2C317.5' fill='%23fff'/%3E%3Crect x='120' y='300' width='8' height='14' fill='%2319e3d0' transform='rotate(35 124.0 307.0)'/%3E%3Ccircle cx='300' cy='300' r='3' fill='%23fff' fill-opacity='0.9'/%3E%3C/svg%3E"); --hMove: holiday-fall;
+}
+html[data-holiday="halloween"] {
+  --hA: #ff7a1a; --hA2: #8a3a00; --hB: #3a1670; --hC: #ffe23d; --hT: #ffe23d; --hBg: #110a1c;
+  --hGlow: rgba(255, 122, 26, 0.4); --l1: #ff7a1a; --l2: #7b3cff; --l3: #9dff3b; --l4: #ffe23d;
+  --hDeco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cpath transform='translate(60 50) scale(1.2)' d='M0 0 L-4 -5 L-9 -3 L-16 -8 L-13 2 L-7 4 L-3 3 L0 7 L3 3 L7 4 L13 2 L16 -8 L9 -3 L4 -5z' fill='%23000'/%3E%3Ccircle cx='150' cy='20' r='3' fill='%23ff7a1a' fill-opacity='0.9'/%3E%3Ccircle cx='250' cy='80' r='2.5' fill='%23ffb347' fill-opacity='0.9'/%3E%3Cpath transform='translate(300 150) scale(1)' d='M0 0 L-4 -5 L-9 -3 L-16 -8 L-13 2 L-7 4 L-3 3 L0 7 L3 3 L7 4 L13 2 L16 -8 L9 -3 L4 -5z' fill='%23000'/%3E%3Ccircle cx='40' cy='170' r='2' fill='%23ff7a1a' fill-opacity='0.9'/%3E%3Ccircle cx='130' cy='230' r='3.5' fill='%23ffb347' fill-opacity='0.9'/%3E%3Cpath transform='translate(220 270) scale(1.3)' d='M0 0 L-4 -5 L-9 -3 L-16 -8 L-13 2 L-7 4 L-3 3 L0 7 L3 3 L7 4 L13 2 L16 -8 L9 -3 L4 -5z' fill='%23000'/%3E%3Ccircle cx='330' cy='320' r='2.5' fill='%23ff7a1a' fill-opacity='0.9'/%3E%3Ccircle cx='80' cy='320' r='2' fill='%23ffb347' fill-opacity='0.9'/%3E%3Ccircle cx='190' cy='150' r='2' fill='%237b3cff' fill-opacity='0.9'/%3E%3C/svg%3E"); --hMove: holiday-rise;
+}
+html[data-holiday="valentine"] {
+  --hA: #ff4d8d; --hA2: #9c1049; --hB: #ffd1e3; --hC: #fff0f6; --hT: #7a0a38; --hBg: #1c0713;
+  --hGlow: rgba(255, 77, 141, 0.4); --l1: #ff4d8d; --l2: #fff0f6; --l3: #ff8fb8; --l4: #ff2b6a;
+  --hDeco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cpath transform='translate(40 50) scale(1.4)' d='M0 8 C-14 -4 -6 -14 0 -6 C6 -14 14 -4 0 8z' fill='%23ff4d8d' fill-opacity='0.8'/%3E%3Cpath transform='translate(150 20) scale(0.8)' d='M0 8 C-14 -4 -6 -14 0 -6 C6 -14 14 -4 0 8z' fill='%23ffb3d1' fill-opacity='0.8'/%3E%3Cpath transform='translate(260 90) scale(1.2)' d='M0 8 C-14 -4 -6 -14 0 -6 C6 -14 14 -4 0 8z' fill='%23ff2b6a' fill-opacity='0.8'/%3E%3Cpath transform='translate(330 30) scale(0.7)' d='M0 8 C-14 -4 -6 -14 0 -6 C6 -14 14 -4 0 8z' fill='%23ffb3d1' fill-opacity='0.8'/%3E%3Cpath transform='translate(80 170) scale(1.0)' d='M0 8 C-14 -4 -6 -14 0 -6 C6 -14 14 -4 0 8z' fill='%23ff2b6a' fill-opacity='0.8'/%3E%3Cpath transform='translate(190 210) scale(1.5)' d='M0 8 C-14 -4 -6 -14 0 -6 C6 -14 14 -4 0 8z' fill='%23ff4d8d' fill-opacity='0.8'/%3E%3Cpath transform='translate(300 230) scale(0.8)' d='M0 8 C-14 -4 -6 -14 0 -6 C6 -14 14 -4 0 8z' fill='%23ffb3d1' fill-opacity='0.8'/%3E%3Cpath transform='translate(30 300) scale(0.9)' d='M0 8 C-14 -4 -6 -14 0 -6 C6 -14 14 -4 0 8z' fill='%23ffb3d1' fill-opacity='0.8'/%3E%3Cpath transform='translate(130 320) scale(1.1)' d='M0 8 C-14 -4 -6 -14 0 -6 C6 -14 14 -4 0 8z' fill='%23ff2b6a' fill-opacity='0.8'/%3E%3Cpath transform='translate(250 330) scale(1.3)' d='M0 8 C-14 -4 -6 -14 0 -6 C6 -14 14 -4 0 8z' fill='%23ff4d8d' fill-opacity='0.8'/%3E%3C/svg%3E"); --hMove: holiday-fall;
+}
+
+html[data-tv="holiday"] body {
+  background-color: var(--hBg);
+  background-image:
+    radial-gradient(ellipse at 50% 0%, var(--hGlow), transparent 62%),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 16px);
+  background-size: auto, auto;
+}
+/* the drifting decorations sit behind everything */
+html[data-tv="holiday"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--hDeco), var(--hDeco);
+  background-size: 360px 360px, 240px 240px;
+  background-position: 0 0, 90px 40px;
+  animation: var(--hMove) 38s linear infinite;
+}
+@keyframes holiday-fall { to { background-position: 0 720px, 90px 520px; } }
+@keyframes holiday-rise { to { background-position: 0 -720px, 90px -440px; } }
+
+html[data-tv="holiday"] .tv {
+  background: linear-gradient(170deg, var(--hA), var(--hA2));
+  border-radius: 26px;
+  padding: 26px 22px 12px;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -6px 0 rgba(0, 0, 0, 0.3),
+    0 24px 60px rgba(0, 0, 0, 0.6),
+    0 0 70px var(--hGlow),
+    8px 8px 0 var(--hB);
+}
+/* a string of party lights along the top of the set */
+html[data-tv="holiday"] .tv::before {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 3px;
+  height: 18px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 10px 12px, var(--l1) 0 4.5px, transparent 5.5px),
+    radial-gradient(circle at 46px 12px, var(--l2) 0 4.5px, transparent 5.5px),
+    radial-gradient(circle at 82px 12px, var(--l3) 0 4.5px, transparent 5.5px),
+    radial-gradient(circle at 118px 12px, var(--l4) 0 4.5px, transparent 5.5px);
+  background-size: 144px 18px;
+  background-repeat: repeat-x;
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.55));
+  animation: bulbs 1.4s steps(1) infinite alternate;
+}
+@keyframes bulbs { 0% { opacity: 1; } 50% { opacity: 0.55; } 100% { opacity: 1; } }
+html[data-tv="holiday"] .tv-screen {
+  box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.9), 0 0 0 6px var(--hA2), 0 0 0 9px var(--hC), 0 0 0 11px var(--hA2);
+}
+html[data-tv="holiday"] .tv-brand { color: var(--hC); text-shadow: 1px 1px 0 var(--hA2); }
+html[data-tv="holiday"] .tv-brand::after { content: "  ★  HOLIDAY EDITION"; font-size: 0.55em; letter-spacing: 0.12em; }
+html[data-tv="holiday"] .knob-btn {
+  background: linear-gradient(rgba(255, 255, 255, 0.22), rgba(0, 0, 0, 0.3)), var(--hB);
+  border-color: rgba(0, 0, 0, 0.55);
+  color: var(--hT);
+}
+html[data-tv="holiday"] .knob-btn[aria-pressed="true"]:not(.knob-power) { color: var(--hC); }
+html[data-tv="holiday"] .knob-power { color: #ffb4b4; }
+html[data-tv="holiday"] .knob-power.on { color: #8dff9f; }
+html[data-tv="holiday"] .led { background: rgba(0, 0, 0, 0.45); }
+html[data-tv="holiday"] .led.on { background: var(--hC); box-shadow: 0 0 8px var(--hC); }
+html[data-tv="holiday"] .osd { color: var(--hC); text-shadow: 3px 3px 0 var(--hA2), 0 0 8px var(--hGlow); }
+html[data-tv="holiday"] .lt-code { background: var(--hA); color: #fff; border-color: var(--hC); text-shadow: 2px 2px 0 var(--hA2); }
+html[data-tv="holiday"] .lt-body { background: rgba(10, 8, 18, 0.92); border-color: var(--hC); }
+html[data-tv="holiday"] .lt-artist { color: var(--hC); }
+html[data-tv="holiday"] .lt-from { color: var(--l3); }
+@media (max-width: 520px) {
+  html[data-tv="holiday"] .tv-brand::after { content: ""; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-tv="holiday"] body::before,
+  html[data-tv="holiday"] .tv::before { animation: none; }
+}
+html[data-holiday="valentine"] .knob-power { color: #b3123f; }
+html[data-holiday="valentine"] .knob-power.on { color: #0f7a35; }

@@ -1,6 +1,13 @@
 (function () {
   "use strict";
 
+  // A phone that scanned the TV's QR code (?remote=ROOM) gets the remote page, not the TV.
+  const guestRoom = new URLSearchParams(location.search).get("remote");
+  if (guestRoom && /^[A-Za-z2-9]{4,8}$/.test(guestRoom) && window.VBRemote) {
+    window.VBRemote.startGuest(guestRoom.toUpperCase());
+    return;
+  }
+
   const STORAGE_KEY = "videobox.custom";
   const CODE_LEN = 4;               // digits in a request code
   const CUSTOM_FIRST = 9900;        // viewer-added videos use 9900-9999
@@ -257,7 +264,7 @@
   }
 
   function resetUpcoming() {
-    queue = queue.filter((q) => q.mine);
+    queue = queue.filter((q) => q.mine || q.guest);
     bag = [];
     topUpQueue();
     renderQueue();
@@ -324,16 +331,18 @@
   }
 
   // Your orders go ahead of phantom callers, behind your earlier orders.
-  function order(video) {
-    if (current && current.video.id === video.id) return { ok: false, msg: "ON THE AIR NOW!" };
+  // `who` is set for a phone guest ({ id, label }): their orders queue behind yours and earlier guests'.
+  function order(video, who) {
+    if (current && current.video.id === video.id) return { ok: false, msg: who ? "That one's on the air now!" : "ON THE AIR NOW!" };
     const existing = queue.findIndex((q) => q.video.id === video.id);
-    if (existing !== -1 && queue[existing].mine) return { ok: false, msg: "ALREADY ORDERED" };
+    if (existing !== -1 && (queue[existing].mine || queue[existing].guest)) return { ok: false, msg: who ? "Already in line" : "ALREADY ORDERED" };
     if (existing !== -1) queue.splice(existing, 1);
-    let pos = queue.findIndex((q) => !q.mine);
+    let pos = queue.findIndex((q) => !q.mine && !(who && q.guest));
     if (pos === -1) pos = queue.length;
-    queue.splice(pos, 0, { video, from: "YOU", mine: true });
+    queue.splice(pos, 0, who ? { video, from: who.label, guest: true, gid: who.id } : { video, from: "YOU", mine: true });
     renderQueue();
-    if (!poweredOn) powerOn();
+    if (!who && !poweredOn) powerOn();
+    if (who) return { ok: true, msg: pos === 0 ? "Added! You're up next" : `Added! #${pos + 1} in line` };
     return { ok: true, msg: pos === 0 ? "ORDER OK · UP NEXT" : `ORDER OK · #${pos + 1} IN LINE` };
   }
 
@@ -612,6 +621,7 @@
     if (!current) return;
     const v = current.video;
     els.bugCode.textContent = v.code;
+    remoteChanged();
     document.title = v.title ? `#${v.code} ${v.title} · The Video Box` : "The Video Box";
   }
 
@@ -620,6 +630,7 @@
     queue.forEach((q) => {
       const li = document.createElement("li");
       if (q.mine) li.className = "mine";
+      else if (q.guest) li.className = "guest";
       const code = document.createElement("span");
       code.className = "q-code";
       code.textContent = q.video.code;
@@ -629,11 +640,12 @@
       t.textContent = [q.video.artist, q.video.title].filter(Boolean).join(" – ") || `Video ${q.video.id}`;
       const f = document.createElement("div");
       f.className = "q-from";
-      f.textContent = q.shared ? "★ from a friend" : q.mine ? "★ your order" : `ordered from ${q.from}`;
+      f.textContent = q.shared ? "★ from a friend" : q.mine ? "★ your order" : q.guest ? `📱 ${q.from}` : `ordered from ${q.from}`;
       meta.append(t, f);
       li.append(code, meta);
       els.queue.appendChild(li);
     });
+    remoteChanged();
   }
 
   // Lowercase, strip accents and punctuation: "Sinéad O'Connor" -> "sinead o connor".
@@ -1067,6 +1079,72 @@
     }
   });
 
+  // ---------- phone remote: guests scan a QR code and add videos to Coming up ----------
+
+  const REMOTE_KEY = "videobox.remote";
+  const GUEST_MAX = 3;          // videos one phone may have waiting in line at once
+  const GUEST_GAP_MS = 1500;    // minimum time between one phone's requests
+  const remoteEls = {
+    card: $("remote-card"), start: $("remote-start"), live: $("remote-live"), qr: $("remote-qr"),
+    url: $("remote-url"), room: $("remote-room"), count: $("remote-count"), stop: $("remote-stop"), note: $("remote-note"),
+  };
+  let remoteHost = null;
+  const lastGuestReq = {};
+
+  function remoteState() {
+    const brief = (v) => ({ code: v.code, artist: v.artist, title: v.title });
+    return {
+      poweredOn,
+      now: current ? brief(current.video) : null,
+      block: activeBlock().name,
+      queue: queue.slice(0, 10).map((q) => Object.assign(brief(q.video), { guest: !!q.guest, from: q.mine ? "the host" : q.from })),
+    };
+  }
+
+  function remoteChanged() { if (remoteHost) remoteHost.broadcast(); }
+
+  function remoteRequest(code, who) {
+    const video = byCode(code);
+    if (!video || video.genre === "custom") return { ok: false, msg: "Unknown video" };
+    if (broken.has(video.id)) return { ok: false, msg: "That video isn't available" };
+    const now = Date.now();
+    if (now - (lastGuestReq[who.id] || 0) < GUEST_GAP_MS) return { ok: false, msg: "Slow down a second" };
+    if (queue.filter((q) => q.gid === who.id).length >= GUEST_MAX) return { ok: false, msg: `You have ${GUEST_MAX} videos waiting. Wait for one to play.` };
+    lastGuestReq[who.id] = now;
+    return order(video, who);
+  }
+
+  function remoteStatus(info) {
+    remoteEls.live.hidden = false;
+    remoteEls.start.hidden = true;
+    remoteEls.url.textContent = info.url.replace(/^https?:\/\//, "");
+    remoteEls.room.textContent = info.room;
+    remoteEls.count.textContent = `${info.count} phone${info.count === 1 ? "" : "s"} connected`;
+    remoteEls.qr.innerHTML = window.VBRemote.qrSvg(info.url);
+    remoteEls.note.textContent = info.status === "ready" ? "Scan with your phone camera to pick the next video."
+      : info.status === "error" ? "Couldn't start the phone remote (connection library missing)."
+      : info.status === "reconnecting" ? "Reconnecting…" : "Starting…";
+  }
+
+  function startRemote() {
+    if (remoteHost || !window.VBRemote) return;
+    try { localStorage.setItem(REMOTE_KEY, "1"); } catch (e) { /* ignore */ }
+    remoteHost = window.VBRemote.createHost({ getState: remoteState, onRequest: remoteRequest, onStatus: remoteStatus });
+  }
+
+  function stopRemote() {
+    try { localStorage.removeItem(REMOTE_KEY); } catch (e) { /* ignore */ }
+    if (remoteHost) remoteHost.stop();
+    remoteHost = null;
+    remoteEls.live.hidden = true;
+    remoteEls.start.hidden = false;
+    remoteEls.qr.innerHTML = "";
+    // queued guest picks stay in line; they just stop coming in
+  }
+
+  remoteEls.start.addEventListener("click", startRemote);
+  remoteEls.stop.addEventListener("click", stopRemote);
+
   // ---------- TV mode: big picture, remote-friendly keys, fullscreen, screen kept awake ----------
 
   const root = document.documentElement;
@@ -1102,6 +1180,7 @@
         if (p && p.catch) p.catch(() => {});
       } catch (e) { /* ignore */ }
       holdScreenAwake();
+      startRemote();
       showTvHelp();
       window.scrollTo(0, 0);
       if (!poweredOn) els.power.focus({ preventScroll: true });
@@ -1167,6 +1246,7 @@
   renderMenuTabs();
   renderMenu();
   renderTicker();
+  try { if (localStorage.getItem(REMOTE_KEY) === "1") startRemote(); } catch (e) { /* ignore */ }
   // TV browsers (and ?tv=1) start in TV mode; fullscreen itself needs a click or key press first
   if (TV_UA.test(navigator.userAgent) || new URLSearchParams(location.search).get("tv") === "1") {
     tvMode = true;

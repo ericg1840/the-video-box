@@ -137,6 +137,24 @@
         <h2>Coming up</h2>
         <ol id="queue" class="queue"></ol>
       </div>
+
+      <div id="remote-card" class="remote-card">
+        <h2>Phone remote</h2>
+        <button id="remote-start" class="remote-btn" type="button">📱 Let guests pick the next video</button>
+        <div id="remote-live" hidden>
+          <div class="remote-row">
+            <div id="remote-qr" class="remote-qr" aria-label="QR code for the phone remote"></div>
+            <div class="remote-info">
+              <div>Scan the code, or go to</div>
+              <b id="remote-url" class="remote-url"></b>
+              <div>Room <b id="remote-room"></b></div>
+              <div id="remote-count" class="remote-count">0 phones connected</div>
+            </div>
+          </div>
+          <p id="remote-note" class="remote-note" role="status"></p>
+          <button id="remote-stop" class="remote-btn small" type="button">Turn off phone remote</button>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -180,7 +198,10 @@
     <span><b>0–9</b> dial a code</span><span><b>BACK</b> exit</span>
   </div>
 
+  <script src="vendor/peerjs.min.js"></script>
+  <script src="vendor/qrcode.js"></script>
   <script src="videos.js"></script>
+  <script src="remote.js"></script>
   <script src="app.js"></script>
   <script src="https://www.youtube.com/iframe_api" async></script>
 </body>

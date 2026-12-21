@@ -49,6 +49,12 @@ channels of the era: dial a 4-digit code and your video goes in line.
   channel, ▶ skips, OK pauses or plays (or turns the TV on), 0-9 dial a code, Back clears digits then exits. The cursor
   hides itself until you move the mouse. TV browsers (Fire TV, Android/Google TV, Samsung, LG, Chromecast) start in TV mode
   automatically, and you can open `?tv=1` anywhere to start in it.
+- **Phone remote.** Press "Let guests pick the next video" under Coming up (TV mode starts it automatically) and the
+  TV shows a QR code and room code. Guests scan it, land on a simple remote page on their phone, search the menu and
+  tap a video to add it. Their picks go behind your own orders and ahead of the phantom callers, are labelled with
+  their name on the TV ("📱 Dana", "REQUESTED FROM DANA"), and are limited to 3 waiting per phone with a short pause
+  between taps. It's peer-to-peer (WebRTC via PeerJS, vendored in `vendor/`), so there is no server to run; PeerJS's free
+  public broker is only used to introduce the phone to the TV. Strict networks (some guest Wi-Fi) can block it.
 - **Search** the menu by artist, song, genre or code (accents and punctuation don't matter, so
   `sinead` finds Sinéad and `acdc` finds AC/DC). Press `/` to jump to the search box, `Enter` to
   order when there's exactly one match, `Esc` to clear.

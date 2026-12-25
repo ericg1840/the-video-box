@@ -1705,3 +1705,8 @@ html.quizzing .g-partybtn { display: none; }
    title, with the player uncovered and tappable below it. */
 .quiz.peek, .party.peek { inset: 0 0 auto 0; justify-content: flex-start; padding: 12px 6%; text-align: center; }
 .quiz.peek > :not(.quiz-msg), .quiz.waiting .quiz-choices, .quiz.waiting .quiz-hint { display: none; }
+
+/* ===== Birthday mode and karaoke sign-up ===== */
+.guide-input { flex: 0 1 190px; min-width: 0; }
+.guide-input::placeholder { color: var(--muted); opacity: 1; }
+.sing-hint { flex: 1 1 240px; font-family: var(--pixel); font-size: 1.1rem; color: var(--muted); }

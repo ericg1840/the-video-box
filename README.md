@@ -42,6 +42,12 @@ channels of the era: dial a 4-digit code and your video goes in line.
   year's videos, with bubbles about what else was going on: movies, gadgets, sports and TV. In TV mode, ◀ on the remote jumps
   to a random year. "Match the channel" picks a set from the right decade. Title cards show each video's year, and typing a year
   in the menu search finds its videos. Years and year facts live in `years.js`.
+- **Birthday mode.** Type a name and the year they were born under the channel guide, and CH 26 plays the hits of their big
+  birthdays in order: the year they were born, 10, 13, 16, 18, 21, 30 and so on, two videos each, with a title card for each
+  birthday and facts about each year. Works for anyone with a big birthday from 1970 on.
+- **Karaoke Night (CH 27).** Sing-along versions with lyrics on screen. Guests pick a song on their phones to sign up, or the host
+  types a singer's name and orders from the 🎤 Karaoke menu tab. The TV announces who's next and who's singing. Karaoke
+  versions stay out of the other channels and the quizzes.
 - **Name That Video.** The ❓ button (or `G`) starts a guessing game: the picture is covered, a song plays, and you have
   20 seconds to pick from four answers (tap one or press 1–4). Then the video is revealed from the start. It plays videos from
   whatever channel you're on and hides their names in Coming up and on phone remotes. Videos you or guests order play normally.
@@ -107,6 +113,7 @@ channels of the era: dial a 4-digit code and your video goes in line.
 | 3400–3499 | R&B (29) |
 | 3500–3599 | K-Pop (17) |
 | 3600–3699 | Weird & Wonderful (14) |
+| 3700–3799 | Karaoke (66) |
 | 9900–9999 | Your own |
 
 Keys: `0`–`9` dial · `#` random code (within the current block) · `*`/`Esc` clear · `Space` pause · `S` skip · `/` search · `[` `]` channel · `P` power · `L` copy link · `F` facts · `G` guessing game · `Q` party quiz · `H` favorite · `T` TV mode.

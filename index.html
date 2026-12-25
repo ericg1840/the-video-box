@@ -133,6 +133,21 @@
         <button id="year-spin" type="button" class="year-btn year-spin">🎲 Surprise me</button>
       </div>
 
+      <h3 class="guide-sub" id="bday-label">Birthday mode</h3>
+      <form id="bday-form" class="year-row" aria-labelledby="bday-label">
+        <input id="bday-name" class="year-pick guide-input" maxlength="14" placeholder="Name (optional)" aria-label="Name" autocomplete="off">
+        <select id="bday-year" class="year-pick" aria-label="Year they were born" required></select>
+        <button type="submit" class="year-btn">🎂 Play their years</button>
+      </form>
+
+      <div id="sing-row" hidden>
+        <h3 class="guide-sub">Who's singing next?</h3>
+        <div class="year-row">
+          <input id="singer" class="year-pick guide-input" maxlength="14" placeholder="Singer's name" aria-label="Singer's name" autocomplete="off">
+          <span class="sing-hint">Type a name, then pick a song from the menu below. Or sign up on a phone with the phone remote.</span>
+        </div>
+      </div>
+
       <h3 class="guide-sub">TV set</h3>
       <div id="tv-chips" class="block-chips"></div>
     </section>

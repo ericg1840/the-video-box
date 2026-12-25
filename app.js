@@ -17,6 +17,13 @@
 
   const STORAGE_KEY = "videobox.custom";
   const YEAR_KEY = "videobox.year";
+  const BDAY_KEY = "videobox.birthday";
+  const BDAY_VIDEOS = 2;            // videos per birthday before moving on to the next
+  // The birthdays worth a stop: [age, what the title card says]
+  const BIG_BIRTHDAYS = [
+    [0, "was born"], [10, "turned 10: double digits!"], [13, "became a teenager"], [16, "turned sweet 16"], [18, "turned 18"], [21, "turned 21"],
+    [30, "turned 30"], [40, "turned 40"], [50, "turned the big 5-0"], [60, "turned 60"], [70, "turned 70"], [80, "turned 80"], [90, "turned 90"],
+  ];
   const YEAR_MIN_VIDEOS = 4;        // a year needs this many videos to be offered
   const FAVS_KEY = "videobox.favs";
   const FACTS_KEY = "videobox.facts";
@@ -107,6 +114,11 @@
     // name, tag and sub follow whichever year is picked
     { id: "year", ch: 24, get name() { return `The Year Was ${theYear}`; }, get tag() { return String(theYear); },
       get sub() { return `The hits of ${theYear}, and what else was going on`; }, match: (v) => inYear(v, theYear), color: "#ffb347" },
+    // name and years follow whoever's birthday it is
+    { id: "birthday", ch: 26, get name() { return bday && bday.name ? `🎂 ${possessive(bday.name)} Birthday` : "🎂 Birthday"; }, tag: "BDAY",
+      sub: "The hits of every big birthday, from the year you were born", match: (v) => bdayAges().some((age) => inYear(v, bday.year + age)), color: "#ff8fe0" },
+    { id: "karaoke", ch: 27, name: "🎤 Karaoke Night", tag: "SING", sub: "Sign up on your phone, then grab the mic",
+      match: (v) => v.genre === "karaoke" && (SEASON_BLOCK === "xmas" || !/christmas/i.test(v.title)), color: "#19e3d0" },
     { id: "favs", ch: 99, name: "♥ My Favorites", tag: "FAVS", sub: "Your own personal channel", match: (v) => favs.has(v.id), color: "#ff5a7a" },
     { id: "auto", ch: 15, name: "Auto-Rotate", tag: "AUTO", sub: `A new block every ${AUTO_EVERY} videos`, genres: null, color: "#ffe23d" },
   ];
@@ -134,6 +146,7 @@
     rnb: "R&B",
     kpop: "K-Pop",
     novelty: "Weird & Wonderful",
+    karaoke: "🎤 Karaoke",
     custom: "Viewer Picks",
   };
 
@@ -205,6 +218,11 @@
     yearSpin: $("year-spin"),
     tvHelpYear: $("tv-help-year"),
     bumperKicker: $("bumper-kicker"),
+    bdayForm: $("bday-form"),
+    bdayName: $("bday-name"),
+    bdayYear: $("bday-year"),
+    singRow: $("sing-row"),
+    singer: $("singer"),
     historyList: $("history-list"),
   };
 
@@ -220,6 +238,9 @@
   const YEARS = [...new Set(Object.values(YEAR_OF))].sort((a, b) => a - b)
     .filter((y) => window.VIDEO_POOL.filter((v) => inYear(v, y)).length >= YEAR_MIN_VIDEOS);
   let theYear = loadYear();
+  let bday = loadBirthday();                   // { name, year } or null
+  let bdayStep = 0;                            // how many birthday videos have been lined up
+  let bdayShown = 0;                           // year of the last birthday title card
   let favs = new Set(loadList(FAVS_KEY));      // YouTube ids
   let played = loadList(HISTORY_KEY);          // YouTube ids, newest first
   let mode = loadMode();     // selected block id (a BLOCKS id)
@@ -314,7 +335,7 @@
   function loadMode() {
     try {
       const saved = localStorage.getItem(MODE_KEY);
-      return BLOCK_BY_ID[saved] && !(saved === "favs" && !favs.size) ? saved : (SEASON_BLOCK || "all");
+      return BLOCK_BY_ID[saved] && !notReady(saved) ? saved : (SEASON_BLOCK || "all");
     } catch (e) {
       return SEASON_BLOCK || "all";
     }
@@ -327,7 +348,8 @@
   // Videos the phantom callers may request right now.
   function blockPool() {
     const b = activeBlock();
-    const ok = catalog().filter((v) => !broken.has(v.id));
+    // karaoke versions only turn up where you'd expect them
+    const ok = catalog().filter((v) => !broken.has(v.id) && (v.genre !== "karaoke" || b.id === "karaoke" || b.id === "favs"));
     const pool = ok.filter((v) => b.match ? b.match(v)
       : !b.genres || b.genres.includes(v.genre) || (b.extra && b.extra.includes(v.id)));
     return pool.length ? pool : ok; // e.g. the last favorite was just removed
@@ -336,12 +358,20 @@
   function resetUpcoming() {
     queue = queue.filter((q) => q.mine || q.guest);
     bag = [];
+    bdayStep = 0;
+    bdayShown = 0;
     topUpQueue();
     renderQueue();
   }
 
   function setMode(id) {
     if (!BLOCK_BY_ID[id] || id === mode || partyBusy()) return;
+    if (id === "birthday" && !bday) {
+      setLcd(null, "WHOSE BIRTHDAY IS IT?", true);
+      resetLcdSoon();
+      els.bdayName.focus();
+      return;
+    }
     if (id === "favs" && !favs.size) {
       setLcd(null, "PRESS ♥ TO ADD A FAVORITE", true);
       resetLcdSoon();
@@ -349,8 +379,17 @@
     }
     mode = id;
     try { localStorage.setItem(MODE_KEY, mode); } catch (e) { /* ignore */ }
+    if (mode === "karaoke") { // put the songs in easy reach
+      menuGenre = "karaoke";
+      query = els.search.value = "";
+      renderMenuTabs();
+      renderMenu();
+    }
     tuneIn();
   }
+
+  // Channels with nothing to show until you've set them up.
+  function notReady(id) { return (id === "favs" && !favs.size) || (id === "birthday" && !bday); }
 
   // Start the selected channel from the top.
   function tuneIn() {
@@ -361,7 +400,7 @@
     applyTv(true);
     if (poweredOn) {
       playNext();
-      showBumper();
+      if (!isSinger(current)) showBumper(); // a singer's own card stays up
       showChannelOsd();
       vhsGlitch(1400);
     }
@@ -405,12 +444,95 @@
     els.tvHelpYear.hidden = mode !== "year";
   }
 
+  // ---------- Birthday mode ----------
+
+  function loadBirthday() {
+    try {
+      const b = JSON.parse(localStorage.getItem(BDAY_KEY) || "null");
+      return b && agesFor(b.year).length ? { name: String(b.name || "").slice(0, 14), year: b.year } : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // The big birthdays that fall in years we have videos for.
+  function agesFor(born) {
+    return BIG_BIRTHDAYS.map(([age]) => age).filter((age) => YEARS.includes(born + age));
+  }
+
+  function bdayAges() { return bday ? agesFor(bday.year) : []; }
+
+  function possessive(name) { return /s$/i.test(name) ? `${name}'` : `${name}'s`; }
+
+  function startBirthday(name, year) {
+    if (!agesFor(year).length) return;
+    if (partyBusy()) return;
+    bday = { name: name.trim().slice(0, 14), year };
+    try { localStorage.setItem(BDAY_KEY, JSON.stringify(bday)); } catch (e) { /* ignore */ }
+    if (mode === "birthday") tuneIn(); else setMode("birthday");
+    if (!poweredOn) powerOn();
+    if (!tvMode) els.picture.scrollIntoView({ block: "center" });
+  }
+
+  // "1996 / the year Ana turned 21", whenever the videos move on to another birthday.
+  function birthdayCard(v) {
+    const year = YEAR_OF[v.code];
+    const stop = BIG_BIRTHDAYS.find(([age]) => bday.year + age === year);
+    if (!stop || year === bdayShown) return;
+    bdayShown = year;
+    showCard("THE YEAR", String(year), `${bday.name || "you"} ${bday.name ? stop[1] : stop[1].replace("was", "were")}`, "#ff8fe0");
+  }
+
+  function renderBirthday() {
+    if (!els.bdayYear.options.length) {
+      els.bdayYear.add(new Option("Year", ""));
+      const last = YEARS[YEARS.length - 1];
+      for (let y = last; y >= last - 105; y--) if (agesFor(y).length) els.bdayYear.add(new Option(String(y), String(y)));
+      if (bday) {
+        els.bdayName.value = bday.name;
+        els.bdayYear.value = String(bday.year);
+      }
+    }
+  }
+
+  // ---------- Karaoke ----------
+
+  const NEXT_UP_S = 20;             // warn the next singer this long before the song ends
+  const FILLER_CUT_MS = 8000;       // time to get to the mic when nobody else is singing
+  let warned = null;                // the queue item we've already announced
+  let cutTimer = 0;
+
+  function isSinger(q) { return !!q && q.video.genre === "karaoke" && !!(q.mine || q.guest); }
+  function singerName(q) { return q.guest ? q.from : q.singer || ""; }
+
+  function announceNext(q) {
+    warned = q;
+    showOsd(`NEXT UP: ${(singerName(q) || "you").toUpperCase()}`, q.video.title.replace(" (Karaoke)", "").toUpperCase());
+  }
+
+  // Someone signed up while the channel was just playing songs to itself: don't make them wait for the end.
+  function cutToSinger() {
+    if (mode !== "karaoke" || party || !poweredOn || !current || isSinger(current) || current.mine || current.guest || !isSinger(queue[0])) return;
+    if (warned === queue[0]) return; // already on their way
+    const filler = current;
+    announceNext(queue[0]);
+    clearTimeout(cutTimer);
+    cutTimer = setTimeout(() => { if (current === filler && !party && isSinger(queue[0])) playNext(); }, FILLER_CUT_MS);
+  }
+
+  function singerTick() {
+    if (party || !poweredOn || !playerReady || !current || !isSinger(queue[0]) || warned === queue[0]) return;
+    const dur = player.getDuration();
+    if (dur > 60 && dur - player.getCurrentTime() < NEXT_UP_S) announceNext(queue[0]);
+  }
+  setInterval(singerTick, 1000);
+
   // CH▲ / CH▼: step through the programming blocks like TV channels.
   function stepChannel(dir) {
     const i = BLOCKS.findIndex((b) => b.id === mode);
     let j = i;
     do j = (j + dir + BLOCKS.length) % BLOCKS.length;
-    while (BLOCKS[j].id === "favs" && !favs.size);
+    while (notReady(BLOCKS[j].id));
     setMode(BLOCKS[j].id);
   }
 
@@ -427,6 +549,13 @@
   function drawRandom() {
     const busy = new Set(queue.map((q) => q.video.id));
     if (current) busy.add(current.video.id);
+    if (activeBlock().id === "birthday") { // oldest birthday first, a couple of videos each, then round again
+      const ages = bdayAges();
+      const year = bday.year + ages[Math.floor(bdayStep / BDAY_VIDEOS) % ages.length];
+      const fresh = catalog().filter((v) => inYear(v, year) && !busy.has(v.id) && !broken.has(v.id));
+      const unseen = fresh.filter((v) => !played.includes(v.id));
+      if (fresh.length) { bdayStep++; return pick(unseen.length ? unseen : fresh); }
+    }
     for (let attempt = 0; attempt < 2; attempt++) {
       if (!bag.length) {
         bag = blockPool();
@@ -454,15 +583,23 @@
   // Your orders go ahead of phantom callers, behind your earlier orders.
   // `who` is set for a phone guest ({ id, label }): their orders queue behind yours and earlier guests'.
   function order(video, who) {
-    if (current && current.video.id === video.id) return { ok: false, msg: who ? "That one's on the air now!" : "ON THE AIR NOW!" };
+    // (a karaoke song the channel is playing to itself can still be signed up for)
+    if (current && current.video.id === video.id && !(video.genre === "karaoke" && !isSinger(current))) return { ok: false, msg: who ? "That one's on the air now!" : "ON THE AIR NOW!" };
     const existing = queue.findIndex((q) => q.video.id === video.id);
     if (existing !== -1 && (queue[existing].mine || queue[existing].guest)) return { ok: false, msg: who ? "Already in line" : "ALREADY ORDERED" };
     if (existing !== -1) queue.splice(existing, 1);
-    let pos = queue.findIndex((q) => !q.mine && !(who && q.guest));
+    // your orders go ahead of guests', except that singers take turns
+    let pos = queue.findIndex((q) => !q.mine && !((who || video.genre === "karaoke") && q.guest));
     if (pos === -1) pos = queue.length;
-    queue.splice(pos, 0, who ? { video, from: who.label, guest: true, gid: who.id } : { video, from: "YOU", mine: true });
+    const item = who ? { video, from: who.label, guest: true, gid: who.id } : { video, from: "YOU", mine: true };
+    if (!who && video.genre === "karaoke") {
+      item.singer = els.singer.value.trim();
+      els.singer.value = ""; // ready for the next person
+    }
+    queue.splice(pos, 0, item);
     renderQueue();
     if (!who && !poweredOn) powerOn();
+    else cutToSinger();
     if (who) return { ok: true, msg: pos === 0 ? "Added! You're up next" : `Added! #${pos + 1} in line` };
     return { ok: true, msg: pos === 0 ? "ORDER OK · UP NEXT" : `ORDER OK · #${pos + 1} IN LINE` };
   }
@@ -488,12 +625,14 @@
     delete els.lowerThird.dataset.shownFor;
     els.lowerThird.classList.remove("show");
     // Name That Video: only for videos you didn't pick yourself
-    if (quizOn && !item.mine && !item.guest && item.video.title && item.video.artist) startQuiz(item);
+    if (quizOn && item.video.genre !== "karaoke" && !item.mine && !item.guest && item.video.title && item.video.artist) startQuiz(item);
     if (!item.mystery) addHistory(item.video);
     autoCount++;
     renderGuideStatus();
     burstStatic();
     if (Math.random() < 0.25) vhsGlitch(900);
+    if (isSinger(item)) showCard("NOW SINGING", singerName(item) || item.video.title.replace(" (Karaoke)", ""), singerName(item) ? videoLabel(item.video).replace(" (Karaoke)", "") : item.video.artist, "#19e3d0");
+    else if (activeBlock().id === "birthday" && !item.mystery) birthdayCard(item.video);
     if (playerReady) loadCurrent();
     renderNowPlaying();
     renderQueue();
@@ -576,7 +715,7 @@
     els.powerToggle.classList.add("on");
     sweep(70, 400, 0.18, 0.06);
     playNext();
-    showBumper();
+    if (!isSinger(current)) showBumper();
     showChannelOsd();
     scheduleVhs();
   }
@@ -645,7 +784,8 @@
     els.ltArtist.textContent = v.artist || "";
     const year = YEAR_OF[v.code];
     els.ltTitle.textContent = v.title ? `"${v.title}"${year ? ` (${year})` : ""}` : "";
-    els.ltFrom.textContent = current.shared ? "★ SENT BY A FRIEND ★"
+    els.ltFrom.textContent = isSinger(current) && singerName(current) ? `🎤 SUNG BY ${singerName(current).toUpperCase()}`
+      : current.shared ? "★ SENT BY A FRIEND ★"
       : current.mine ? "★ REQUESTED BY YOU ★" : `REQUESTED FROM ${current.from.toUpperCase()}`;
     els.lowerThird.classList.add("show");
     clearTimeout(lowerThirdTimer);
@@ -777,13 +917,19 @@
   }
 
   function showBumper() {
-    if (party) return;
     const b = activeBlock();
     if (b.id === "all") return;
-    els.bumper.style.setProperty("--c", b.color);
-    els.bumperKicker.textContent = b.id === "year" ? "THE YEAR WAS" : "NOW ENTERING";
-    els.bumperName.textContent = b.id === "year" ? String(theYear) : b.name;
-    els.bumperSub.textContent = b.sub;
+    if (b.id === "year") showCard("THE YEAR WAS", String(theYear), b.sub, b.color);
+    else if (b.id === "birthday") showCard("🎈 HAPPY BIRTHDAY 🎈", bday.name || "TO YOU", `Your life in music videos, from ${bday.year + bdayAges()[0]}`, b.color);
+    else showCard("NOW ENTERING", b.name, b.sub, b.color);
+  }
+
+  function showCard(kicker, name, sub, color) {
+    if (party) return;
+    els.bumper.style.setProperty("--c", color);
+    els.bumperKicker.textContent = kicker;
+    els.bumperName.textContent = name;
+    els.bumperSub.textContent = sub;
     els.bumper.classList.remove("show");
     void els.bumper.offsetWidth; // restart the animation
     els.bumper.classList.add("show");
@@ -806,6 +952,8 @@
       els.guideChips.appendChild(btn);
     });
     renderYear();
+    renderBirthday();
+    els.singRow.hidden = mode !== "karaoke";
     renderGuideStatus();
   }
 
@@ -852,7 +1000,9 @@
       t.textContent = secret ? "Mystery video" : videoLabel(q.video) || `Video ${q.video.id}`;
       const f = document.createElement("div");
       f.className = "q-from";
-      f.textContent = q.shared ? "★ from a friend" : q.mine ? "★ your order" : q.guest ? `📱 ${q.from}` : `ordered from ${q.from}`;
+      f.textContent = q.shared ? "★ from a friend" 
+        : isSinger(q) && singerName(q) ? `🎤 ${singerName(q)}`
+        : q.mine ? "★ your order" : q.guest ? `📱 ${q.from}` : `ordered from ${q.from}`;
       meta.append(t, f);
       li.append(code, meta);
       els.queue.appendChild(li);
@@ -1129,17 +1279,19 @@
 
   // The video's own facts, then the artist's, then where to find more of them on the menu.
   function factsFor(v) {
+    if (v.genre === "karaoke") return []; // keep the lyrics clear
     const list = (FACTS[v.code] || []).map((text) => ({ tag: "POP FACT", text }));
     (ARTIST_FACTS[v.artist] || []).forEach((text) => list.push({ tag: "THE ARTIST", text }));
-    const more = v.artist ? catalog().filter((x) => x.artist === v.artist && x.id !== v.id && x.title !== v.title && !broken.has(x.id)) : [];
+    const more = v.artist ? catalog().filter((x) => x.artist === v.artist && x.id !== v.id && x.title !== v.title && x.genre !== "karaoke" && !broken.has(x.id)) : [];
     if (more.length) {
       const m = pick(more);
       list.push({ tag: "MORE LIKE THIS", text: `Want more ${v.artist}? Dial ${m.code} for "${m.title}".` });
     }
-    // on the year channel, every other bubble is about the year itself
-    if (activeBlock().id === "year") {
-      const news = shuffle((YEAR_FACTS[theYear] || []).slice()).slice(0, 3);
-      news.forEach((text, i) => list.splice(Math.min(i * 2, list.length), 0, { tag: `IN ${theYear}`, text }));
+    // on the year and birthday channels, every other bubble is about the year itself
+    const year = activeBlock().id === "year" ? theYear : activeBlock().id === "birthday" ? YEAR_OF[v.code] : 0;
+    if (year) {
+      const news = shuffle((YEAR_FACTS[year] || []).slice()).slice(0, 3);
+      news.forEach((text, i) => list.splice(Math.min(i * 2, list.length), 0, { tag: `IN ${year}`, text }));
     }
     return list;
   }
@@ -1207,7 +1359,7 @@
   let quizScore = { right: 0, asked: 0, streak: 0 };
 
   // Is this queued item hidden so it doesn't spoil the game?
-  function isSecret(q) { return quizOn && !q.mine && !q.guest; }
+  function isSecret(q) { return quizOn && q.video.genre !== "karaoke" && !q.mine && !q.guest; }
 
   function shuffle(a) {
     for (let i = a.length - 1; i > 0; i--) {
@@ -1221,7 +1373,7 @@
   function quizOptions(v) {
     const options = [v];
     const consider = (list) => shuffle(list.slice()).forEach((x) => {
-      if (options.length < 4 && x.artist && x.title && !options.some((o) => o.artist === x.artist || norm(o.title) === norm(x.title))) options.push(x);
+      if (options.length < 4 && x.genre !== "karaoke" && x.artist && x.title && !options.some((o) => o.artist === x.artist || norm(o.title) === norm(x.title))) options.push(x);
     });
     consider(catalog().filter((x) => x.genre === v.genre));
     consider(catalog());
@@ -1361,7 +1513,7 @@
 
   // Every third question is "what year?", unless the channel gives the year away.
   function drawQuestion(used, n) {
-    const fits = (v) => v.artist && v.title && !used.has(v.id) && !broken.has(v.id);
+    const fits = (v) => v.genre !== "karaoke" && v.artist && v.title && !used.has(v.id) && !broken.has(v.id);
     let pool = blockPool().filter(fits);
     if (!pool.length) pool = catalog().filter(fits);
     const dated = n % 3 === 0 && mode !== "year" ? pool.filter((v) => YEAR_OF[v.code]) : [];
@@ -1675,6 +1827,10 @@
   els.yearDown.addEventListener("click", () => stepYear(-1));
   els.yearUp.addEventListener("click", () => stepYear(1));
   els.yearSpin.addEventListener("click", spinYear);
+  els.bdayForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    startBirthday(els.bdayName.value, Number(els.bdayYear.value));
+  });
   els.keypad.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-key]");
     if (b && !quizKey(b.dataset.key)) pressKey(b.dataset.key);
@@ -1735,9 +1891,11 @@
     return {
       quiz: party ? party.stateFor(guest.pid) : null,
       poweredOn,
-      now: !current ? null : current.mystery ? MYSTERY : brief(current.video),
+      // taken: somebody asked for it, as opposed to the channel picking it
+      now: !current ? null : current.mystery ? MYSTERY : { ...brief(current.video), taken: !!(current.mine || current.guest) },
       block: activeBlock().name,
-      queue: queue.slice(0, 10).map((q) => Object.assign(isSecret(q) ? { ...MYSTERY } : brief(q.video), { guest: !!q.guest, from: q.mine ? "the host" : q.from })),
+      karaoke: mode === "karaoke",
+      queue: queue.slice(0, 10).map((q) => Object.assign(isSecret(q) ? { ...MYSTERY } : brief(q.video), { guest: !!q.guest, taken: !!(q.mine || q.guest), from: q.mine ? "the host" : q.from })),
     };
   }
 
@@ -1751,7 +1909,9 @@
     if (now - (lastGuestReq[who.id] || 0) < GUEST_GAP_MS) return { ok: false, msg: "Slow down a second" };
     if (queue.filter((q) => q.gid === who.id).length >= GUEST_MAX) return { ok: false, msg: `You have ${GUEST_MAX} videos waiting. Wait for one to play.` };
     lastGuestReq[who.id] = now;
-    return order(video, who);
+    const res = order(video, who);
+    if (res.ok && video.genre === "karaoke") res.msg = `You're on the list! ${res.msg.replace("Added! ", "")}`;
+    return res;
   }
 
   function remoteStatus(info) {

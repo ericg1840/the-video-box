@@ -8,7 +8,20 @@
     return;
   }
 
+  const FACTS = window.VIDEO_FACTS || {};           // by video code
+  const ARTIST_FACTS = window.ARTIST_FACTS || {};   // by artist name
+
+  const YEAR_FACTS = window.YEAR_FACTS || {};       // by year
+  const YEAR_OF = {};                               // video code -> release year
+  Object.entries(window.VIDEO_YEARS || {}).forEach(([y, codes]) => codes.split(" ").forEach((c) => { YEAR_OF[c] = Number(y); }));
+
   const STORAGE_KEY = "videobox.custom";
+  const YEAR_KEY = "videobox.year";
+  const YEAR_MIN_VIDEOS = 4;        // a year needs this many videos to be offered
+  const FAVS_KEY = "videobox.favs";
+  const FACTS_KEY = "videobox.facts";
+  const HISTORY_KEY = "videobox.history";
+  const HISTORY_MAX = 12;
   const CODE_LEN = 4;               // digits in a request code
   const CUSTOM_FIRST = 9900;        // viewer-added videos use 9900-9999
   const QUEUE_TARGET = 3;           // keep this many videos in "Coming up"
@@ -62,6 +75,8 @@
   })();
   const OSD_MS = 2600;              // how long the "CH 08" display stays up
   const THURSDAY = new Date().getDay() === 4;
+  // filed under pop/indie on the menu, but too old for the Modern Mix channel
+  const OLDER_POP = ["1000", "1040", "1052", "1054", "1055", "2712", "2713", "2714", "2715", "2716"];
   // ch = the channel number shown on the TV's on-screen display
   const BLOCKS = [
     { id: "all", ch: 3, name: "All Hits", tag: "", sub: "Everything, everywhere", genres: null, color: "#ff2bd6" },
@@ -80,10 +95,23 @@
       extra: ["qeMFqkcPYcg", "Ypkv0HeUvTc"] },
     { id: "valentine", ch: 2, name: "💘 Valentine's Hour", tag: "LUV", sub: "Slow jams & love songs", genres: ["valentine"], color: "#ff4d8d", holiday: true,
       extra: ["3JWTaaS7LdU", "LjhCEhWiKXk", "WQnAxOQxQIU", "JkK8g6FMEXE", "Y0pdQU87dc8", "2Vv-BfVoq4g"] },
+    { id: "hiphop", ch: 16, name: "Yo! Rhyme Time", tag: "RAP", sub: "Old school to new school hip-hop", genres: ["hip-hop"], color: "#ff7a1a" },
+    { id: "rnb", ch: 17, name: "Slow Jam Lounge", tag: "R&B", sub: "R&B, new jack swing & smooth harmonies", genres: ["rnb"], color: "#ff4d8d" },
+    { id: "dance", ch: 18, name: "Club Box", tag: "DANCE", sub: "House, techno, funk & floor-fillers", genres: ["electronic", "funk"], color: "#19e3d0" },
+    { id: "latin", ch: 19, name: "Latin Heat", tag: "LATIN", sub: "Pop, cumbia & reggaeton", genres: ["latin"], color: "#ffe23d" },
+    { id: "kpop", ch: 20, name: "K-Pop Now", tag: "K-POP", sub: "Perfect choreography, every time", genres: ["kpop"], color: "#ff8fe0" },
+    { id: "pop", ch: 21, name: "Modern Mix", tag: "POP", sub: "Pop & indie from the late 2000s on", match: (v) => ["pop", "indie"].includes(v.genre) && !OLDER_POP.includes(v.code), color: "#3aa0ff" },
+    { id: "weird", ch: 23, name: "Weird & Wonderful", tag: "WEIRD", sub: "Parodies, novelties & internet legends", genres: ["novelty"], color: "#9dff3b" },
+    // match(v) picks videos by something other than genre
+    { id: "facts", ch: 22, name: "💬 Pop Facts", tag: "FACTS", sub: "Famous videos and the stories behind them", match: (v) => !!FACTS[v.code], color: "#9ad8ff" },
+    // name, tag and sub follow whichever year is picked
+    { id: "year", ch: 24, get name() { return `The Year Was ${theYear}`; }, get tag() { return String(theYear); },
+      get sub() { return `The hits of ${theYear}, and what else was going on`; }, match: (v) => inYear(v, theYear), color: "#ffb347" },
+    { id: "favs", ch: 99, name: "♥ My Favorites", tag: "FAVS", sub: "Your own personal channel", match: (v) => favs.has(v.id), color: "#ff5a7a" },
     { id: "auto", ch: 15, name: "Auto-Rotate", tag: "AUTO", sub: `A new block every ${AUTO_EVERY} videos`, genres: null, color: "#ffe23d" },
   ];
   const BLOCK_BY_ID = Object.fromEntries(BLOCKS.map((b) => [b.id, b]));
-  const AUTO_ROTATION = ["70s", "80s", "90s", "grunge", "2000s", "country"].concat(SEASON_BLOCK ? [SEASON_BLOCK] : []);
+  const AUTO_ROTATION = ["70s", "80s", "90s", "grunge", "hiphop", "2000s", "dance", "rnb", "country"].concat(SEASON_BLOCK ? [SEASON_BLOCK] : []);
 
   const GENRE_LABELS = {
     xmas: "Christmas",
@@ -103,6 +131,9 @@
     indie: "Indie",
     electronic: "Electronic",
     country: "Country",
+    rnb: "R&B",
+    kpop: "K-Pop",
+    novelty: "Weird & Wonderful",
     custom: "Viewer Picks",
   };
 
@@ -157,6 +188,24 @@
     addInput: $("add-input"),
     addStatus: $("add-status"),
     tickerText: $("ticker-text"),
+    fact: $("fact"),
+    factTag: $("fact-tag"),
+    factText: $("fact-text"),
+    factsToggle: $("facts-toggle"),
+    quiz: $("quiz"),
+    quizScore: $("quiz-score"),
+    quizBar: $("quiz-bar"),
+    quizMsg: $("quiz-msg"),
+    quizChoices: $("quiz-choices"),
+    quizToggle: $("quiz-toggle"),
+    fav: $("fav"),
+    yearPick: $("year-pick"),
+    yearDown: $("year-down"),
+    yearUp: $("year-up"),
+    yearSpin: $("year-spin"),
+    tvHelpYear: $("tv-help-year"),
+    bumperKicker: $("bumper-kicker"),
+    historyList: $("history-list"),
   };
 
   let player = null;
@@ -168,6 +217,11 @@
   let dialed = "";
   let menuGenre = "all";
   let query = "";
+  const YEARS = [...new Set(Object.values(YEAR_OF))].sort((a, b) => a - b)
+    .filter((y) => window.VIDEO_POOL.filter((v) => inYear(v, y)).length >= YEAR_MIN_VIDEOS);
+  let theYear = loadYear();
+  let favs = new Set(loadList(FAVS_KEY));      // YouTube ids
+  let played = loadList(HISTORY_KEY);          // YouTube ids, newest first
   let mode = loadMode();     // selected block id (a BLOCKS id)
   let autoIndex = 0;         // position in AUTO_ROTATION while mode === "auto"
   let autoCount = 0;         // videos played in the current auto block
@@ -184,6 +238,19 @@
   const broken = new Set();
 
   // ---------- catalog ----------
+
+  function loadList(key) {
+    try {
+      const list = JSON.parse(localStorage.getItem(key) || "[]");
+      return Array.isArray(list) ? list.filter((x) => typeof x === "string") : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveList(key, list) {
+    try { localStorage.setItem(key, JSON.stringify([...list])); } catch (e) { /* ignore */ }
+  }
 
   function loadCustom() {
     try {
@@ -247,7 +314,7 @@
   function loadMode() {
     try {
       const saved = localStorage.getItem(MODE_KEY);
-      return BLOCK_BY_ID[saved] ? saved : (SEASON_BLOCK || "all");
+      return BLOCK_BY_ID[saved] && !(saved === "favs" && !favs.size) ? saved : (SEASON_BLOCK || "all");
     } catch (e) {
       return SEASON_BLOCK || "all";
     }
@@ -260,7 +327,10 @@
   // Videos the phantom callers may request right now.
   function blockPool() {
     const b = activeBlock();
-    return catalog().filter((v) => !broken.has(v.id) && (!b.genres || b.genres.includes(v.genre) || (b.extra && b.extra.includes(v.id))));
+    const ok = catalog().filter((v) => !broken.has(v.id));
+    const pool = ok.filter((v) => b.match ? b.match(v)
+      : !b.genres || b.genres.includes(v.genre) || (b.extra && b.extra.includes(v.id)));
+    return pool.length ? pool : ok; // e.g. the last favorite was just removed
   }
 
   function resetUpcoming() {
@@ -271,11 +341,21 @@
   }
 
   function setMode(id) {
-    if (!BLOCK_BY_ID[id] || id === mode) return;
+    if (!BLOCK_BY_ID[id] || id === mode || partyBusy()) return;
+    if (id === "favs" && !favs.size) {
+      setLcd(null, "PRESS ♥ TO ADD A FAVORITE", true);
+      resetLcdSoon();
+      return;
+    }
     mode = id;
+    try { localStorage.setItem(MODE_KEY, mode); } catch (e) { /* ignore */ }
+    tuneIn();
+  }
+
+  // Start the selected channel from the top.
+  function tuneIn() {
     autoIndex = 0;
     autoCount = 0;
-    try { localStorage.setItem(MODE_KEY, mode); } catch (e) { /* ignore */ }
     resetUpcoming();
     renderGuide();
     applyTv(true);
@@ -287,10 +367,51 @@
     }
   }
 
+  // ---------- The Year Was… ----------
+
+  // Holiday videos sit out: nobody wants sleigh bells in the middle of 1984.
+  function inYear(v, y) {
+    return YEAR_OF[v.code] === y && v.genre !== "xmas" && v.genre !== "newyear";
+  }
+
+  function loadYear() {
+    let saved = 0;
+    try { saved = Number(localStorage.getItem(YEAR_KEY)); } catch (e) { /* ignore */ }
+    return YEARS.includes(saved) ? saved : YEARS.includes(1985) ? 1985 : YEARS[0];
+  }
+
+  // Pick a year and tune to its channel.
+  function setYear(y) {
+    if (!YEARS.includes(y) || (y === theYear && mode === "year")) return;
+    if (partyBusy()) { renderYear(); return; }
+    theYear = y;
+    try { localStorage.setItem(YEAR_KEY, String(y)); } catch (e) { /* ignore */ }
+    if (mode === "year") tuneIn(); else setMode("year");
+  }
+
+  function stepYear(dir) {
+    setYear(YEARS[YEARS.indexOf(theYear) + dir]);
+  }
+
+  function spinYear() {
+    setYear(pick(YEARS.filter((y) => y !== theYear)));
+  }
+
+  function renderYear() {
+    if (!els.yearPick.options.length) YEARS.forEach((y) => els.yearPick.add(new Option(String(y), String(y))));
+    els.yearPick.value = String(theYear);
+    els.yearDown.disabled = theYear === YEARS[0];
+    els.yearUp.disabled = theYear === YEARS[YEARS.length - 1];
+    els.tvHelpYear.hidden = mode !== "year";
+  }
+
   // CH▲ / CH▼: step through the programming blocks like TV channels.
   function stepChannel(dir) {
     const i = BLOCKS.findIndex((b) => b.id === mode);
-    setMode(BLOCKS[(i + dir + BLOCKS.length) % BLOCKS.length].id);
+    let j = i;
+    do j = (j + dir + BLOCKS.length) % BLOCKS.length;
+    while (BLOCKS[j].id === "favs" && !favs.size);
+    setMode(BLOCKS[j].id);
   }
 
   function advanceAuto() {
@@ -351,21 +472,38 @@
   function playNext() {
     if (mode === "auto" && autoCount >= AUTO_EVERY) advanceAuto();
     topUpQueue();
-    const item = queue.shift();
+    let item = queue.shift();
     topUpQueue();
+    if (!item) { // a one-video channel (a single favorite) just plays it again
+      const again = blockPool();
+      if (again.length) item = { video: pick(again), from: pick(CITIES), mine: false };
+    }
     if (!item) {
       setLcd(null, "NO VIDEOS AVAILABLE");
       return;
     }
+    endQuiz();
+    resetFacts();
     current = item;
+    delete els.lowerThird.dataset.shownFor;
+    els.lowerThird.classList.remove("show");
+    // Name That Video: only for videos you didn't pick yourself
+    if (quizOn && !item.mine && !item.guest && item.video.title && item.video.artist) startQuiz(item);
+    if (!item.mystery) addHistory(item.video);
     autoCount++;
     renderGuideStatus();
     burstStatic();
     if (Math.random() < 0.25) vhsGlitch(900);
-    if (playerReady) player.loadVideoById(item.video.id);
+    if (playerReady) loadCurrent();
     renderNowPlaying();
     renderQueue();
     renderMenu();
+  }
+
+  // A mystery video starts partway in, so there's a tune to guess from; the reveal rewinds it.
+  function loadCurrent() {
+    if (current.mystery) player.loadVideoById({ videoId: current.video.id, startSeconds: QUIZ_START_S });
+    else player.loadVideoById(current.video.id);
   }
 
   function later(fn, ms) { powerTimers.push(setTimeout(fn, ms)); }
@@ -394,6 +532,7 @@
   function powerOff() {
     if (!poweredOn) return;
     poweredOn = false;
+    if (party) party.close();
     clearPowerTimers();
     [lowerThirdTimer, bumperTimer, osdTimer, vhsTimer, glitchTimer].forEach(clearTimeout);
     els.lowerThird.classList.remove("show");
@@ -405,8 +544,11 @@
     els.led.classList.remove("on");
     els.powerToggle.classList.remove("on");
     els.chinCh.textContent = "--";
+    endQuiz();
+    resetFacts();
     if (playerReady && player.stopVideo) player.stopVideo();
     current = null;
+    renderFavButton();
     delete els.lowerThird.dataset.shownFor;
     els.bugCode.textContent = "";
     document.title = "The Video Box";
@@ -421,13 +563,14 @@
   }
 
   function togglePlay() {
-    if (!poweredOn || !playerReady) return;
+    if (!poweredOn || !playerReady || (party && party.asking())) return;
     if (player.getPlayerState() === YT.PlayerState.PLAYING) player.pauseVideo();
     else player.playVideo();
   }
 
   function skip() {
     if (!poweredOn) powerOn();
+    else if (party && party.running()) party.skip();
     else {
       playNext();
       showChannelOsd();
@@ -443,11 +586,12 @@
   }
 
   function showLowerThird() {
-    if (!current) return;
+    if (!current || current.mystery) return;
     const v = current.video;
     els.ltCode.textContent = v.code;
     els.ltArtist.textContent = v.artist || "";
-    els.ltTitle.textContent = v.title ? `"${v.title}"` : "";
+    const year = YEAR_OF[v.code];
+    els.ltTitle.textContent = v.title ? `"${v.title}"${year ? ` (${year})` : ""}` : "";
     els.ltFrom.textContent = current.shared ? "★ SENT BY A FRIEND ★"
       : current.mine ? "★ REQUESTED BY YOU ★" : `REQUESTED FROM ${current.from.toUpperCase()}`;
     els.lowerThird.classList.add("show");
@@ -465,7 +609,9 @@
   }
 
   function currentTv() {
-    return tvChoice === "auto" ? (TV_FOR_BLOCK[activeBlock().id] || "90s") : tvChoice;
+    if (tvChoice !== "auto") return tvChoice;
+    if (activeBlock().id === "year") return theYear < 1980 ? "70s" : theYear < 1990 ? "80s" : theYear < 2000 ? "90s" : "2000s";
+    return TV_FOR_BLOCK[activeBlock().id] || "90s";
   }
 
   // Put the chosen TV set on the page (styles key off <html data-tv="...">).
@@ -523,6 +669,7 @@
   }
 
   function showChannelOsd() {
+    if (party) return; // the quiz has the screen
     const b = activeBlock();
     showOsd(`CH ${pad2(b.ch)}`, b.name.toUpperCase());
   }
@@ -577,10 +724,12 @@
   }
 
   function showBumper() {
+    if (party) return;
     const b = activeBlock();
     if (b.id === "all") return;
     els.bumper.style.setProperty("--c", b.color);
-    els.bumperName.textContent = b.name;
+    els.bumperKicker.textContent = b.id === "year" ? "THE YEAR WAS" : "NOW ENTERING";
+    els.bumperName.textContent = b.id === "year" ? String(theYear) : b.name;
     els.bumperSub.textContent = b.sub;
     els.bumper.classList.remove("show");
     void els.bumper.offsetWidth; // restart the animation
@@ -603,6 +752,7 @@
       btn.addEventListener("click", () => setMode(b.id));
       els.guideChips.appendChild(btn);
     });
+    renderYear();
     renderGuideStatus();
   }
 
@@ -613,6 +763,7 @@
       : `ON NOW: CH ${pad2(b.ch)} ${b.name} · ${b.sub}`;
     if (mode === "auto") text += ` · next block in ${Math.max(0, AUTO_EVERY - autoCount)}`;
     els.guideNow.textContent = text;
+    if (party) party.refresh();
     els.bugBlock.textContent = mode === "all" ? "" : b.tag;
     els.chinCh.textContent = poweredOn ? pad2(b.ch) : "--";
   }
@@ -620,6 +771,13 @@
   function renderNowPlaying() {
     if (!current) return;
     const v = current.video;
+    renderFavButton();
+    if (current.mystery) {
+      els.bugCode.textContent = "????";
+      document.title = "Name That Video · The Video Box";
+      remoteChanged();
+      return;
+    }
     els.bugCode.textContent = v.code;
     remoteChanged();
     document.title = v.title ? `#${v.code} ${v.title} · The Video Box` : "The Video Box";
@@ -633,11 +791,12 @@
       else if (q.guest) li.className = "guest";
       const code = document.createElement("span");
       code.className = "q-code";
-      code.textContent = q.video.code;
+      const secret = isSecret(q);
+      code.textContent = secret ? "????" : q.video.code;
       const meta = document.createElement("div");
       meta.className = "q-meta";
       const t = document.createElement("div");
-      t.textContent = [q.video.artist, q.video.title].filter(Boolean).join(" – ") || `Video ${q.video.id}`;
+      t.textContent = secret ? "Mystery video" : videoLabel(q.video) || `Video ${q.video.id}`;
       const f = document.createElement("div");
       f.className = "q-from";
       f.textContent = q.shared ? "★ from a friend" : q.mine ? "★ your order" : q.guest ? `📱 ${q.from}` : `ordered from ${q.from}`;
@@ -658,7 +817,7 @@
   function haystack(v) {
     let h = hayCache.get(v.id);
     if (h === undefined) {
-      h = norm(`${v.code} ${v.artist} ${v.title} ${GENRE_LABELS[v.genre] || v.genre}`);
+      h = norm(`${v.code} ${v.artist} ${v.title} ${GENRE_LABELS[v.genre] || v.genre} ${YEAR_OF[v.code] || ""}`);
       h += " " + h.replace(/ /g, ""); // so "acdc" finds "AC/DC"
       hayCache.set(v.id, h);
     }
@@ -668,7 +827,7 @@
   function searchResults() {
     const tokens = norm(query).split(" ").filter(Boolean);
     return catalog()
-      .filter((v) => tokens.length ? tokens.every((t) => haystack(v).includes(t)) : (menuGenre === "all" || v.genre === menuGenre))
+      .filter((v) => tokens.length ? tokens.every((t) => haystack(v).includes(t)) : (menuGenre === "all" || (menuGenre === "favs" ? favs.has(v.id) : v.genre === menuGenre)))
       .sort((a, b) => a.code.localeCompare(b.code));
   }
 
@@ -676,6 +835,7 @@
     const genres = [...new Set(catalog().map((v) => v.genre))];
     const order = Object.keys(GENRE_LABELS);
     genres.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    if (favs.size) genres.unshift("favs");
     if (menuGenre !== "all" && !genres.includes(menuGenre)) menuGenre = "all";
     els.menuTabs.innerHTML = "";
     ["all", ...genres].forEach((g) => {
@@ -683,7 +843,7 @@
       b.type = "button";
       b.setAttribute("role", "tab");
       b.setAttribute("aria-selected", String(!norm(query) && g === menuGenre));
-      b.textContent = g === "all" ? "All" : GENRE_LABELS[g] || g;
+      b.textContent = g === "all" ? "All" : g === "favs" ? "♥ Favorites" : GENRE_LABELS[g] || g;
       b.addEventListener("click", () => { menuGenre = g; query = ""; els.search.value = ""; renderMenuTabs(); renderMenu(); });
       els.menuTabs.appendChild(b);
     });
@@ -705,7 +865,7 @@
     }
     results.forEach((v) => {
         const li = document.createElement("li");
-        if (current && current.video.id === v.id) li.className = "playing";
+        if (current && !current.mystery && current.video.id === v.id) li.className = "playing";
         const b = document.createElement("button");
         b.type = "button";
         b.title = `Dial ${v.code}`;
@@ -718,11 +878,22 @@
         a.className = "m-artist";
         a.textContent = v.artist || (v.genre === "custom" ? "Viewer pick" : "");
         const t = document.createElement("div");
-        t.textContent = v.title || v.id;
+        t.textContent = (v.title || v.id) + (FACTS[v.code] ? " 💬" : "");
         meta.append(a, t);
         b.append(code, meta);
         b.addEventListener("click", () => dialCode(v.code));
         li.appendChild(b);
+        const heart = document.createElement("button");
+        heart.type = "button";
+        heart.className = "m-fav";
+        heart.textContent = "♥";
+        heart.setAttribute("aria-pressed", String(favs.has(v.id)));
+        heart.setAttribute("aria-label", `Favorite: ${videoLabel(v) || v.id}`);
+        heart.addEventListener("click", () => {
+          toggleFav(v);
+          heart.setAttribute("aria-pressed", String(favs.has(v.id)));
+        });
+        li.appendChild(heart);
         els.menuList.appendChild(li);
       });
   }
@@ -810,6 +981,11 @@
       resetLcdSoon();
       return;
     }
+    if (current.mystery) {
+      setLcd(null, "GUESS IT FIRST!", true);
+      resetLcdSoon();
+      return;
+    }
     const v = current.video;
     const url = shareUrl(v);
     // On phones, open the native share sheet; elsewhere copy the link.
@@ -828,6 +1004,395 @@
       window.prompt("Copy this link:", url);
     }
     resetLcdSoon();
+  }
+
+  // ---------- favorites and "What was that?" ----------
+
+  function toggleFav(v) {
+    if (favs.has(v.id)) favs.delete(v.id); else favs.add(v.id);
+    saveList(FAVS_KEY, favs);
+    renderFavButton();
+    renderMenuTabs();
+    if (menuGenre === "favs" || !favs.size) renderMenu();
+    if (mode === "favs") {
+      if (favs.size) resetUpcoming(); else setMode("all");
+    }
+  }
+
+  function favCurrent() {
+    if (!poweredOn || !current || current.mystery) {
+      setLcd(null, current && current.mystery ? "GUESS IT FIRST!" : "TURN ON THE TV FIRST", true);
+    } else {
+      toggleFav(current.video);
+      setLcd(null, favs.has(current.video.id) ? "♥ ADDED TO FAVORITES" : "REMOVED FROM FAVORITES", true);
+    }
+    resetLcdSoon();
+  }
+
+  function renderFavButton() {
+    els.fav.setAttribute("aria-pressed", String(!!current && !current.mystery && favs.has(current.video.id)));
+  }
+
+  function addHistory(v) {
+    played = [v.id].concat(played.filter((id) => id !== v.id)).slice(0, HISTORY_MAX);
+    saveList(HISTORY_KEY, played);
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const all = new Map(catalog().map((v) => [v.id, v]));
+    els.historyList.innerHTML = "";
+    played.map((id) => all.get(id)).filter(Boolean).forEach((v) => {
+      const li = document.createElement("li");
+      const code = document.createElement("span");
+      code.className = "q-code";
+      code.textContent = v.code;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "h-again";
+      b.title = `Dial ${v.code} to see it again`;
+      b.textContent = videoLabel(v) || v.id;
+      b.addEventListener("click", () => dialCode(v.code));
+      li.append(code, b);
+      els.historyList.appendChild(li);
+    });
+  }
+
+  // ---------- Pop Facts ----------
+  // Bubbles are timed off the video's own clock, so pausing or an ad doesn't use them up.
+
+  const FACT_FIRST_S = 14;      // after the title card has gone
+  const FACT_GAP_MIN_S = 16;
+  const FACT_GAP_MAX_S = 45;
+  const FACT_SPOTS = ["spot-a", "spot-b", "spot-c"];
+  let factsOn = loadFactsOn();
+  let factPlan = null;          // [{ at, tag, text }] for the current video
+  let factHide = 0;
+  let factSpot = 0;
+
+  function loadFactsOn() {
+    try { return localStorage.getItem(FACTS_KEY) !== "off"; } catch (e) { return true; }
+  }
+
+  // The video's own facts, then the artist's, then where to find more of them on the menu.
+  function factsFor(v) {
+    const list = (FACTS[v.code] || []).map((text) => ({ tag: "POP FACT", text }));
+    (ARTIST_FACTS[v.artist] || []).forEach((text) => list.push({ tag: "THE ARTIST", text }));
+    const more = v.artist ? catalog().filter((x) => x.artist === v.artist && x.id !== v.id && x.title !== v.title && !broken.has(x.id)) : [];
+    if (more.length) {
+      const m = pick(more);
+      list.push({ tag: "MORE LIKE THIS", text: `Want more ${v.artist}? Dial ${m.code} for "${m.title}".` });
+    }
+    // on the year channel, every other bubble is about the year itself
+    if (activeBlock().id === "year") {
+      const news = shuffle((YEAR_FACTS[theYear] || []).slice()).slice(0, 3);
+      news.forEach((text, i) => list.splice(Math.min(i * 2, list.length), 0, { tag: `IN ${theYear}`, text }));
+    }
+    return list;
+  }
+
+  function hideFact() {
+    clearTimeout(factHide);
+    els.fact.classList.remove("show");
+  }
+
+  function resetFacts() {
+    factPlan = null;
+    hideFact();
+  }
+
+  function showFact(f) {
+    els.factTag.textContent = f.tag;
+    els.factText.textContent = f.text;
+    els.fact.classList.remove("show", ...FACT_SPOTS);
+    void els.fact.offsetWidth; // restart the animation
+    els.fact.classList.add("show", FACT_SPOTS[factSpot++ % FACT_SPOTS.length]);
+    blip();
+    clearTimeout(factHide);
+    factHide = setTimeout(hideFact, 5000 + f.text.length * 45); // longer facts stay up longer
+  }
+
+  function factTick() {
+    if (party || !factsOn || !poweredOn || !current || current.mystery || !playerReady) return;
+    if (player.getPlayerState() !== YT.PlayerState.PLAYING) return;
+    const dur = player.getDuration();
+    const now = player.getCurrentTime();
+    if (!dur) return;
+    if (!factPlan) {
+      const list = factsFor(current.video);
+      const gap = Math.min(FACT_GAP_MAX_S, Math.max(FACT_GAP_MIN_S, (dur - FACT_FIRST_S - 15) / Math.max(1, list.length)));
+      factPlan = list.map((f, i) => ({ ...f, at: FACT_FIRST_S + i * gap }));
+    }
+    // if you jump ahead, show only the latest one that's due
+    let due = null;
+    while (factPlan.length && factPlan[0].at <= now) due = factPlan.shift();
+    if (due) showFact(due);
+  }
+  setInterval(factTick, 500);
+
+  function toggleFacts() {
+    factsOn = !factsOn;
+    try { localStorage.setItem(FACTS_KEY, factsOn ? "on" : "off"); } catch (e) { /* ignore */ }
+    if (!factsOn) hideFact();
+    renderToggles();
+    showOsd("FACTS", factsOn ? "ON" : "OFF");
+  }
+
+  function renderToggles() {
+    els.factsToggle.setAttribute("aria-pressed", String(factsOn));
+    els.quizToggle.setAttribute("aria-pressed", String(quizOn));
+  }
+
+  // ---------- Name That Video ----------
+  // The picture is covered and you guess from the sound. The clock starts when the video does.
+
+  const QUIZ_MS = 20000;
+  const QUIZ_START_S = 40;
+  let quizOn = false;
+  let quizAnswer = null;        // { options, item, started } while a question is open
+  let quizTimer = 0;
+  let quizScore = { right: 0, asked: 0, streak: 0 };
+
+  // Is this queued item hidden so it doesn't spoil the game?
+  function isSecret(q) { return quizOn && !q.mine && !q.guest; }
+
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // The right video and three wrong ones (from the same genre where possible), shuffled.
+  function quizOptions(v) {
+    const options = [v];
+    const consider = (list) => shuffle(list.slice()).forEach((x) => {
+      if (options.length < 4 && x.artist && x.title && !options.some((o) => o.artist === x.artist || norm(o.title) === norm(x.title))) options.push(x);
+    });
+    consider(catalog().filter((x) => x.genre === v.genre));
+    consider(catalog());
+    return shuffle(options);
+  }
+
+  function startQuiz(item) {
+    const options = quizOptions(item.video);
+    item.mystery = true;
+    quizAnswer = { options, item, started: false };
+    els.quizMsg.textContent = "Listen up… what's playing?";
+    els.quizBar.classList.remove("run");
+    els.quizChoices.innerHTML = "";
+    options.forEach((o, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      const n = document.createElement("b");
+      n.textContent = String(i + 1);
+      const s = document.createElement("span");
+      s.textContent = videoLabel(o);
+      b.append(n, s);
+      b.addEventListener("click", () => answerQuiz(i));
+      els.quizChoices.appendChild(b);
+    });
+    renderQuizScore();
+    els.quiz.hidden = false;
+  }
+
+  function startQuizClock() {
+    if (!quizAnswer || quizAnswer.started) return;
+    quizAnswer.started = true;
+    els.quizBar.style.setProperty("--quiz-ms", `${QUIZ_MS}ms`);
+    els.quizBar.classList.add("run");
+    clearTimeout(quizTimer);
+    quizTimer = setTimeout(() => answerQuiz(-1), QUIZ_MS);
+  }
+
+  function renderQuizScore() {
+    els.quizScore.textContent = `${quizScore.right}/${quizScore.asked}` + (quizScore.streak > 1 ? ` · ${quizScore.streak} IN A ROW` : "");
+  }
+
+  // i = the option picked, or -1 when time runs out
+  function answerQuiz(i) {
+    if (!quizAnswer) return;
+    const { options, item } = quizAnswer;
+    if (i >= options.length) return;
+    quizAnswer = null;
+    clearTimeout(quizTimer);
+    els.quizBar.classList.remove("run");
+    const good = options[i] === item.video;
+    quizScore.asked++;
+    if (good) { quizScore.right++; quizScore.streak++; } else quizScore.streak = 0;
+    renderQuizScore();
+    els.quizMsg.textContent = good ? "YES! You got it!" : i === -1 ? "Time's up!" : "Ooh, sorry!";
+    [...els.quizChoices.children].forEach((b, k) => {
+      b.disabled = true;
+      if (options[k] === item.video) b.classList.add("right");
+      else if (k === i) b.classList.add("wrong");
+    });
+    if (good) confirmTone(); else busyTone();
+    quizTimer = setTimeout(() => revealQuiz(true), 2200);
+  }
+
+  function revealQuiz(rewind) {
+    clearTimeout(quizTimer);
+    quizAnswer = null;
+    els.quiz.hidden = true;
+    if (!current || !current.mystery) return;
+    current.mystery = false;
+    if (rewind && playerReady) { player.seekTo(0, true); player.playVideo(); }
+    addHistory(current.video);
+    renderNowPlaying();
+    renderMenu();
+    showLowerThird();
+  }
+
+  // Close any open question without scoring it.
+  function endQuiz() {
+    clearTimeout(quizTimer);
+    quizAnswer = null;
+    els.quiz.hidden = true;
+  }
+
+  function toggleQuiz() {
+    if (party) return;
+    quizOn = !quizOn;
+    renderToggles();
+    if (quizOn) {
+      quizScore = { right: 0, asked: 0, streak: 0 };
+      setLcd(null, "NAME THAT VIDEO!", true);
+      resetLcdSoon();
+      // the videos already lined up have been on show, so draw new ones
+      resetUpcoming();
+      if (poweredOn) playNext(); else powerOn();
+    } else {
+      revealQuiz(true);
+      renderQueue();
+      showOsd("GAME OVER", `SCORE ${quizScore.right}/${quizScore.asked}`);
+    }
+  }
+
+  // While a question is open, 1-4 answer it instead of dialing.
+  function quizKey(key) {
+    if (!quizAnswer || !/^[1-4]$/.test(key)) return false;
+    answerQuiz(Number(key) - 1);
+    return true;
+  }
+
+  // ---------- Party Quiz (the game itself is in party.js) ----------
+
+  let party = null;
+  let joinInfo = null;          // latest { url, room, status } from the phone remote
+  let endArmed = 0;             // Back has to be pressed twice to end a game
+
+  function partyBusy() {
+    if (!party || !party.running()) return false;
+    setLcd(null, "QUIZ IN PROGRESS", true);
+    resetLcdSoon();
+    return true;
+  }
+
+  // Three wrong years near the right one, in order. At least two years apart, since a hit can straddle two.
+  function yearOptions(y) {
+    const years = [y];
+    const last = new Date().getFullYear();
+    shuffle([-9, -8, -7, -6, -5, -4, -3, -2, 2, 3, 4, 5, 6, 7, 8, 9]).forEach((d) => {
+      const x = y + d;
+      if (years.length < 4 && x <= last && years.every((o) => Math.abs(o - x) >= 2)) years.push(x);
+    });
+    return years.sort((a, b) => a - b);
+  }
+
+  // Every third question is "what year?", unless the channel gives the year away.
+  function drawQuestion(used, n) {
+    const fits = (v) => v.artist && v.title && !used.has(v.id) && !broken.has(v.id);
+    let pool = blockPool().filter(fits);
+    if (!pool.length) pool = catalog().filter(fits);
+    const dated = n % 3 === 0 && mode !== "year" ? pool.filter((v) => YEAR_OF[v.code]) : [];
+    if (dated.length) {
+      const v = pick(dated);
+      const years = yearOptions(YEAR_OF[v.code]);
+      return { video: v, label: `${videoLabel(v)} (${YEAR_OF[v.code]})`, prompt: `What year is this from? ${videoLabel(v)}`, options: years.map(String), answer: years.indexOf(YEAR_OF[v.code]) };
+    }
+    if (!pool.length) return null;
+    const v = pick(pool);
+    const options = quizOptions(v);
+    return { video: v, label: videoLabel(v), prompt: "What's playing?", options: options.map(videoLabel), answer: options.indexOf(v) };
+  }
+
+  // Plays a question's video without touching Coming up, so orders wait until the quiz is over.
+  function playPartyVideo(video) {
+    resetFacts();
+    hideOverlays();
+    current = { video, from: "THE PARTY", mystery: true };
+    burstStatic();
+    if (playerReady) loadCurrent();
+    renderNowPlaying();
+    renderMenu();
+  }
+
+  function hideOverlays() {
+    delete els.lowerThird.dataset.shownFor;
+    els.lowerThird.classList.remove("show");
+    els.bumper.classList.remove("show");
+  }
+
+  function openParty() {
+    if (party || !window.VBParty) return;
+    if (quizOn) toggleQuiz();
+    startRemote();
+    party = window.VBParty.create($("party"), {
+      draw: drawQuestion,
+      play: playPartyVideo,
+      uncover() {
+        if (!current || !current.mystery) return;
+        current.mystery = false;
+        addHistory(current.video);
+        renderNowPlaying();
+        renderMenu();
+        showLowerThird();
+      },
+      join: () => joinInfo
+        ? { svg: window.VBRemote.qrSvg(joinInfo.url), url: joinInfo.url.replace(/^https?:\/\//, ""), room: joinInfo.room, ready: joinInfo.status === "ready" }
+        : { svg: "", url: "", room: "", ready: false },
+      channel: () => activeBlock().name,
+      changed: remoteChanged,
+      sound: (s) => (s === "right" ? confirmTone() : busyTone()),
+      closed() {
+        const stranded = current && current.mystery;
+        party = null;
+        remoteChanged();
+        if (stranded && poweredOn) playNext(); // stopped mid-question
+      },
+    });
+    if (remoteHost) remoteHost.guests().forEach((g) => party.join(g.pid, g.label));
+    if (!poweredOn) powerOn();
+    hideOverlays();
+    els.osd.classList.remove("show");
+    party.open();
+    // once the QR panel has finished shifting the page around
+    if (!tvMode) setTimeout(() => els.picture.scrollIntoView({ block: "center" }), 60);
+  }
+
+  // A phone pressed its quiz button: open the lobby, start, or play again, whichever is next.
+  function partyFromPhone() {
+    if (!poweredOn) return { ok: false, msg: "Turn on the TV first" };
+    if (!party) { openParty(); return { ok: true, msg: "Quiz opened on the TV" }; }
+    party.start();
+    return null;
+  }
+
+  // OK starts (or replays), Back closes. Returns true if the key was for the quiz.
+  function partyKey(e) {
+    if (!party) return false;
+    if (e.key === "Enter" && !e.target.matches("button")) { party.start(); return true; }
+    if (!["Escape", "Backspace", "GoBack", "BrowserBack"].includes(e.key) || dialed) return false;
+    if (party.running() && Date.now() > endArmed) {
+      endArmed = Date.now() + 4000;
+      showOsd("END THE QUIZ?", "PRESS BACK AGAIN");
+    } else {
+      endArmed = 0;
+      party.close();
+    }
+    return true;
   }
 
   // ---------- keypad ----------
@@ -940,6 +1505,8 @@
   function confirmTone() { tone([880], 0.05, 0.1); tone([1320], 0.18, 0.16); }
   function busyTone() { tone([480, 620], 0.05, 0.25); tone([480, 620], 0.45, 0.25); }
 
+  function blip() { sweep(420, 980, 0.09, 0.035); }
+
   // A quick falling/rising whistle, like a CRT powering down or up.
   function sweep(from, to, dur, gain) {
     const ac = ctx();
@@ -979,7 +1546,7 @@
       events: {
         onReady: () => {
           playerReady = true;
-          if (current) player.loadVideoById(current.video.id);
+          if (current) loadCurrent();
         },
         onStateChange: (e) => {
           if (!poweredOn || !current) return;
@@ -987,6 +1554,7 @@
             consecutiveErrors = 0;
             els.toggle.textContent = "❚❚";
             fillMissingMetadata();
+            if (current.mystery) { if (party) party.playing(); else startQuizClock(); return; }
             if (!els.lowerThird.dataset.shownFor || els.lowerThird.dataset.shownFor !== current.video.id + current.from) {
               els.lowerThird.dataset.shownFor = current.video.id + current.from;
               showLowerThird();
@@ -994,7 +1562,7 @@
           } else if (e.data === YT.PlayerState.PAUSED) {
             els.toggle.textContent = "▶";
           } else if (e.data === YT.PlayerState.ENDED) {
-            playNext();
+            if (party && party.running()) party.ended(); else playNext();
           }
         },
         onError: () => {
@@ -1005,9 +1573,11 @@
           consecutiveErrors++;
           if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
             consecutiveErrors = 0;
+            if (party) { current.mystery = false; party.close(); }
             setLcd("- - - -", "SIGNAL LOST · PRESS SKIP");
             return;
           }
+          if (party && party.running()) { party.failed(); return; }
           playNext();
         },
       },
@@ -1038,9 +1608,16 @@
   els.chDown.addEventListener("click", () => stepChannel(-1));
   els.vhsToggle.addEventListener("click", toggleVhs);
   els.skip.addEventListener("click", skip);
+  els.factsToggle.addEventListener("click", toggleFacts);
+  els.quizToggle.addEventListener("click", toggleQuiz);
+  els.fav.addEventListener("click", favCurrent);
+  els.yearPick.addEventListener("change", () => setYear(Number(els.yearPick.value)));
+  els.yearDown.addEventListener("click", () => stepYear(-1));
+  els.yearUp.addEventListener("click", () => stepYear(1));
+  els.yearSpin.addEventListener("click", spinYear);
   els.keypad.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-key]");
-    if (b) pressKey(b.dataset.key);
+    if (b && !quizKey(b.dataset.key)) pressKey(b.dataset.key);
   });
 
   els.addForm.addEventListener("submit", (e) => {
@@ -1091,13 +1668,16 @@
   let remoteHost = null;
   const lastGuestReq = {};
 
-  function remoteState() {
+  const MYSTERY = { code: "????", artist: "", title: "Mystery video" };
+
+  function remoteState(guest) {
     const brief = (v) => ({ code: v.code, artist: v.artist, title: v.title });
     return {
+      quiz: party ? party.stateFor(guest.pid) : null,
       poweredOn,
-      now: current ? brief(current.video) : null,
+      now: !current ? null : current.mystery ? MYSTERY : brief(current.video),
       block: activeBlock().name,
-      queue: queue.slice(0, 10).map((q) => Object.assign(brief(q.video), { guest: !!q.guest, from: q.mine ? "the host" : q.from })),
+      queue: queue.slice(0, 10).map((q) => Object.assign(isSecret(q) ? { ...MYSTERY } : brief(q.video), { guest: !!q.guest, from: q.mine ? "the host" : q.from })),
     };
   }
 
@@ -1115,6 +1695,8 @@
   }
 
   function remoteStatus(info) {
+    joinInfo = info;
+    if (party) party.refresh();
     remoteEls.live.hidden = false;
     remoteEls.start.hidden = true;
     remoteEls.url.textContent = info.url.replace(/^https?:\/\//, "");
@@ -1129,13 +1711,24 @@
   function startRemote() {
     if (remoteHost || !window.VBRemote) return;
     try { localStorage.setItem(REMOTE_KEY, "1"); } catch (e) { /* ignore */ }
-    remoteHost = window.VBRemote.createHost({ getState: remoteState, onRequest: remoteRequest, onStatus: remoteStatus });
+    remoteHost = window.VBRemote.createHost({
+      getState: remoteState,
+      onRequest: remoteRequest,
+      onStatus: remoteStatus,
+      onJoin: (g) => { if (party) party.join(g.pid, g.label); },
+      onRename: (g) => { if (party) party.rename(g.pid, g.label); },
+      onLeave: (g) => { if (party) party.leave(g.pid); },
+      onAnswer: (g, key, i) => { if (party) party.answer(g.pid, key, i); },
+      onParty: partyFromPhone,
+    });
   }
 
   function stopRemote() {
+    if (party) party.close();
     try { localStorage.removeItem(REMOTE_KEY); } catch (e) { /* ignore */ }
     if (remoteHost) remoteHost.stop();
     remoteHost = null;
+    joinInfo = null;
     remoteEls.live.hidden = true;
     remoteEls.start.hidden = false;
     remoteEls.qr.innerHTML = "";
@@ -1144,6 +1737,7 @@
 
   remoteEls.start.addEventListener("click", startRemote);
   remoteEls.stop.addEventListener("click", stopRemote);
+  $("party-open").addEventListener("click", openParty);
 
   // ---------- TV mode: big picture, remote-friendly keys, fullscreen, screen kept awake ----------
 
@@ -1210,7 +1804,7 @@
       case "ArrowUp": case "ChannelUp": stepChannel(1); return true;
       case "ArrowDown": case "ChannelDown": stepChannel(-1); return true;
       case "ArrowRight": case "MediaTrackNext": skip(); return true;
-      case "ArrowLeft": showTvHelp(); return true;
+      case "ArrowLeft": if (mode === "year") spinYear(); else showTvHelp(); return true;
       case "Enter": case "MediaPlayPause":
         if (!poweredOn) powerOn(); else togglePlay();
         return true;
@@ -1224,8 +1818,14 @@
   document.addEventListener("keydown", (e) => {
     if (e.target.matches("input, textarea, select") || e.metaKey || e.ctrlKey || e.altKey) return;
     wake();
+    if (partyKey(e)) { e.preventDefault(); return; }
+    if (quizKey(e.key)) { e.preventDefault(); return; }
     if (tvMode && !(e.key === "Enter" && e.target.matches("button")) && tvRemoteKey(e)) { e.preventDefault(); return; }
     if (e.key === "t" || e.key === "T") { e.preventDefault(); setTvMode(!tvMode); return; }
+    if (e.key === "f" || e.key === "F") { e.preventDefault(); toggleFacts(); return; }
+    if (e.key === "g" || e.key === "G") { e.preventDefault(); toggleQuiz(); return; }
+    if (e.key === "q" || e.key === "Q") { e.preventDefault(); openParty(); return; }
+    if (e.key === "h" || e.key === "H") { e.preventDefault(); favCurrent(); return; }
     if (/^[0-9]$/.test(e.key) || e.key === "#" || e.key === "*") { e.preventDefault(); pressKey(e.key); }
     else if (e.key === "Escape" || e.key === "Backspace") { e.preventDefault(); pressKey("*"); }
     else if (e.key === " " && !e.target.matches("button")) { e.preventDefault(); if (!poweredOn) powerOn(); else togglePlay(); }
@@ -1237,18 +1837,21 @@
     else if (e.key === "p" || e.key === "P") { e.preventDefault(); if (poweredOn) powerOff(); else powerOn(); }
   });
 
+  const startInTv = new URLSearchParams(location.search).get("tv") === "1"; // read before loadSharedLink tidies the URL
   topUpQueue();
   loadSharedLink();
   renderQueue();
   renderGuide();
   applyTv(false);
   renderVhsButton();
+  renderToggles();
+  renderHistory();
   renderMenuTabs();
   renderMenu();
   renderTicker();
   try { if (localStorage.getItem(REMOTE_KEY) === "1") startRemote(); } catch (e) { /* ignore */ }
   // TV browsers (and ?tv=1) start in TV mode; fullscreen itself needs a click or key press first
-  if (TV_UA.test(navigator.userAgent) || new URLSearchParams(location.search).get("tv") === "1") {
+  if (TV_UA.test(navigator.userAgent) || startInTv) {
     tvMode = true;
     root.classList.add("tvmode");
     els.tvModeBtn.setAttribute("aria-pressed", "true");

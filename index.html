@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>The Video Box</title>
   <meta name="description" content="Interactive music video channel: dial a 4-digit code to request a video.">
+  <meta property="og:title" content="The Video Box">
+  <meta property="og:description" content="The 90s request-a-video channel is back. Dial a code, order a video.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='10' width='20' height='20' fill='%23ff2bd6' stroke='%23000' stroke-width='2'/%3E%3Crect x='6' y='6' width='20' height='20' fill='%2319e3d0' stroke='%23000' stroke-width='2'/%3E%3Crect x='10' y='2' width='20' height='20' fill='%23ffe23d' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Bungee+Shade&family=VT323&display=swap" rel="stylesheet">
@@ -37,6 +41,12 @@
           </div>
         </div>
 
+        <!-- Pop Facts: trivia bubbles about the artist, song or video -->
+        <div id="fact" class="fact" role="status" aria-live="polite">
+          <span id="fact-tag" class="fact-tag"></span>
+          <span id="fact-text"></span>
+        </div>
+
         <!-- corner bug -->
         <div class="bug" aria-hidden="true">
           <span class="bug-cube"></span>
@@ -47,7 +57,7 @@
         <!-- shown when a programming block starts -->
         <div id="bumper" class="bumper" aria-live="polite">
           <div class="bumper-card">
-            <div class="bumper-kicker">NOW ENTERING</div>
+            <div id="bumper-kicker" class="bumper-kicker">NOW ENTERING</div>
             <div id="bumper-name" class="bumper-name"></div>
             <div id="bumper-sub" class="bumper-sub"></div>
           </div>
@@ -58,6 +68,18 @@
 
         <div id="static" class="static" aria-hidden="true"></div>
         </div>
+
+        <!-- Name That Video: covers the picture while you guess from the sound -->
+        <div id="quiz" class="quiz" hidden>
+          <div class="quiz-head"><span>NAME THAT VIDEO</span><span id="quiz-score"></span></div>
+          <div class="quiz-bar" aria-hidden="true"><i id="quiz-bar"></i></div>
+          <p id="quiz-msg" class="quiz-msg" role="status">Listen up… what's playing?</p>
+          <div id="quiz-choices" class="quiz-choices"></div>
+          <p class="quiz-hint">Tap an answer or press 1–4</p>
+        </div>
+
+        <!-- Party Quiz: drawn by party.js -->
+        <div id="party" class="party" hidden></div>
 
         <div class="scanlines" aria-hidden="true"></div>
 
@@ -85,6 +107,9 @@
           <button id="ch-down" class="knob-btn" title="Channel down ( [ )" aria-label="Channel down">CH▼</button>
           <button id="ch-up" class="knob-btn" title="Channel up ( ] )" aria-label="Channel up">CH▲</button>
           <button id="vhs-toggle" class="knob-btn" title="VHS tracking glitches on/off" aria-pressed="true">VHS</button>
+          <button id="facts-toggle" class="knob-btn" title="Pop Facts on/off (F)" aria-label="Pop Facts" aria-pressed="true">💬</button>
+          <button id="quiz-toggle" class="knob-btn" title="Name That Video game on/off (G)" aria-label="Name That Video game" aria-pressed="false">❓</button>
+          <button id="fav" class="knob-btn" title="Add this video to My Favorites (H)" aria-label="Add this video to My Favorites" aria-pressed="false">♥</button>
           <button id="tvmode" class="knob-btn" title="TV mode: big picture for the living-room TV (T)" aria-label="TV mode">📺</button>
           <button id="share" class="knob-btn" title="Copy a link to this video (L)" aria-label="Copy a link to this video">🔗</button>
           <button id="toggle" class="knob-btn" title="Pause / play (Space)">❚❚</button>
@@ -99,6 +124,14 @@
       <h2>Channel guide</h2>
       <div id="guide-chips" class="block-chips"></div>
       <p id="guide-now" class="guide-now" role="status"></p>
+
+      <h3 class="guide-sub" id="year-label">The year was…</h3>
+      <div class="year-row" role="group" aria-labelledby="year-label">
+        <button id="year-down" type="button" class="year-btn" aria-label="Previous year">◀</button>
+        <select id="year-pick" class="year-pick" aria-labelledby="year-label"></select>
+        <button id="year-up" type="button" class="year-btn" aria-label="Next year">▶</button>
+        <button id="year-spin" type="button" class="year-btn year-spin">🎲 Surprise me</button>
+      </div>
 
       <h3 class="guide-sub">TV set</h3>
       <div id="tv-chips" class="block-chips"></div>
@@ -138,9 +171,15 @@
         <ol id="queue" class="queue"></ol>
       </div>
 
+      <details id="history" class="history">
+        <summary>What was that? Just played</summary>
+        <ol id="history-list" class="queue"></ol>
+      </details>
+
       <div id="remote-card" class="remote-card">
         <h2>Phone remote</h2>
         <button id="remote-start" class="remote-btn" type="button">📱 Let guests pick the next video</button>
+        <button id="party-open" class="remote-btn party-btn" type="button">🎉 Play a party quiz</button>
         <div id="remote-live" hidden>
           <div class="remote-row">
             <div id="remote-qr" class="remote-qr" aria-label="QR code for the phone remote"></div>
@@ -188,20 +227,24 @@
   </div>
 
   <footer>
-    Keys: <kbd>0</kbd>–<kbd>9</kbd> dial · <kbd>Space</kbd> pause · <kbd>S</kbd> skip · <kbd>Esc</kbd> clear · <kbd>/</kbd> search · <kbd>[</kbd> <kbd>]</kbd> channel · <kbd>P</kbd> power · <kbd>L</kbd> copy link · <kbd>T</kbd> TV mode
+    Keys: <kbd>0</kbd>–<kbd>9</kbd> dial · <kbd>Space</kbd> pause · <kbd>S</kbd> skip · <kbd>Esc</kbd> clear · <kbd>/</kbd> search · <kbd>[</kbd> <kbd>]</kbd> channel · <kbd>P</kbd> power · <kbd>L</kbd> copy link · <kbd>T</kbd> TV mode · <kbd>F</kbd> facts · <kbd>G</kbd> guessing game · <kbd>Q</kbd> party quiz · <kbd>H</kbd> favorite
   </footer>
 
   <!-- TV mode extras -->
   <button id="tv-exit" class="tv-exit" type="button">✕ Exit TV mode</button>
   <div id="tv-help" class="tv-help" role="status" aria-live="polite">
     <span><b>▲ ▼</b> channel</span><span><b>▶</b> skip</span><span><b>OK</b> pause / play</span>
+    <span id="tv-help-year" hidden><b>◀</b> random year</span>
     <span><b>0–9</b> dial a code</span><span><b>BACK</b> exit</span>
   </div>
 
   <script src="vendor/peerjs.min.js"></script>
   <script src="vendor/qrcode.js"></script>
   <script src="videos.js"></script>
+  <script src="facts.js"></script>
+  <script src="years.js"></script>
   <script src="remote.js"></script>
+  <script src="party.js"></script>
   <script src="app.js"></script>
   <script src="https://www.youtube.com/iframe_api" async></script>
 </body>

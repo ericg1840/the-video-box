@@ -502,9 +502,62 @@
 
   // A mystery video starts partway in, so there's a tune to guess from; the reveal rewinds it.
   function loadCurrent() {
-    if (current.mystery) player.loadVideoById({ videoId: current.video.id, startSeconds: QUIZ_START_S });
-    else player.loadVideoById(current.video.id);
+    if (current.mystery) {
+      player.loadVideoById({ videoId: current.video.id, startSeconds: QUIZ_START_S });
+      waitForSound(current);
+    } else player.loadVideoById(current.video.id);
   }
+
+  // The quiz screens cover the player, so before asking anything make sure a song can really be heard.
+  // Browsers may start YouTube muted, or refuse to start it until it's tapped; an ad may come first. If the
+  // song isn't going after a few seconds, uncover the player so whatever YouTube wants can be dealt with.
+  function waitForSound(item) {
+    clearInterval(soundTimer);
+    const began = Date.now();
+    let from = null;
+    item.held = false;
+    soundTimer = setInterval(() => {
+      if (current !== item || !item.mystery || !poweredOn) { clearInterval(soundTimer); return; }
+      const muted = player.isMuted && player.isMuted();
+      if (muted) player.unMute();
+      if (player.getVolume && player.getVolume() === 0) player.setVolume(100);
+      const t = player.getCurrentTime() || 0;
+      if (muted || player.getPlayerState() !== YT.PlayerState.PLAYING) from = null;
+      else if (from === null) from = t;
+      else if (t > from + 0.2) {
+        clearInterval(soundTimer);
+        soundReady(item);
+        return;
+      }
+      if (Date.now() - began > SOUND_WAIT_MS) holdQuiz(item);
+    }, 300);
+  }
+
+  function holdQuiz(item) {
+    if (!item || !item.mystery || item.held) return;
+    item.held = true;
+    if (party) party.hold(true);
+    else {
+      els.quiz.classList.add("peek");
+      els.quizMsg.textContent = WAITING_TEXT;
+    }
+  }
+
+  function soundReady(item) {
+    // They've seen the video while it was uncovered. Now that YouTube is going, ask about another one
+    // (once: if that one gets stuck too, carry on with it rather than go round in circles).
+    if (item.held && !soundSwapped) {
+      soundSwapped = true;
+      if (party) party.skip(); else playNext();
+      return;
+    }
+    if (party) party.playing(); else startQuizClock();
+  }
+
+  const SOUND_WAIT_MS = 5000;
+  const WAITING_TEXT = "Waiting for YouTube… If the song doesn't start, tap the video.";
+  let soundTimer = 0;
+  let soundSwapped = false;
 
   function later(fn, ms) { powerTimers.push(setTimeout(fn, ms)); }
   function clearPowerTimers() { powerTimers.forEach(clearTimeout); powerTimers = []; }
@@ -563,7 +616,7 @@
   }
 
   function togglePlay() {
-    if (!poweredOn || !playerReady || (party && party.asking())) return;
+    if (!poweredOn || !playerReady || (party && party.asking() && !(current && current.held))) return;
     if (player.getPlayerState() === YT.PlayerState.PLAYING) player.pauseVideo();
     else player.playVideo();
   }
@@ -1179,7 +1232,9 @@
     const options = quizOptions(item.video);
     item.mystery = true;
     quizAnswer = { options, item, started: false };
-    els.quizMsg.textContent = "Listen up… what's playing?";
+    els.quizMsg.textContent = "Getting the song ready…";
+    els.quiz.classList.remove("peek");
+    els.quiz.classList.add("waiting");
     els.quizBar.classList.remove("run");
     els.quizChoices.innerHTML = "";
     options.forEach((o, i) => {
@@ -1200,6 +1255,8 @@
   function startQuizClock() {
     if (!quizAnswer || quizAnswer.started) return;
     quizAnswer.started = true;
+    els.quiz.classList.remove("peek", "waiting");
+    els.quizMsg.textContent = "Listen up… what's playing?";
     els.quizBar.style.setProperty("--quiz-ms", `${QUIZ_MS}ms`);
     els.quizBar.classList.add("run");
     clearTimeout(quizTimer);
@@ -1273,6 +1330,7 @@
   // While a question is open, 1-4 answer it instead of dialing.
   function quizKey(key) {
     if (!quizAnswer || !/^[1-4]$/.test(key)) return false;
+    if (!quizAnswer.started) return true; // no song yet
     answerQuiz(Number(key) - 1);
     return true;
   }
@@ -1354,6 +1412,7 @@
         ? { svg: window.VBRemote.qrSvg(joinInfo.url), url: joinInfo.url.replace(/^https?:\/\//, ""), room: joinInfo.room, ready: joinInfo.status === "ready" }
         : { svg: "", url: "", room: "", ready: false },
       channel: () => activeBlock().name,
+      waitingText: WAITING_TEXT,
       changed: remoteChanged,
       sound: (s) => (s === "right" ? confirmTone() : busyTone()),
       closed() {
@@ -1554,7 +1613,7 @@
             consecutiveErrors = 0;
             els.toggle.textContent = "❚❚";
             fillMissingMetadata();
-            if (current.mystery) { if (party) party.playing(); else startQuizClock(); return; }
+            if (current.mystery) return; // waitForSound() takes it from here
             if (!els.lowerThird.dataset.shownFor || els.lowerThird.dataset.shownFor !== current.video.id + current.from) {
               els.lowerThird.dataset.shownFor = current.video.id + current.from;
               showLowerThird();
@@ -1565,6 +1624,7 @@
             if (party && party.running()) party.ended(); else playNext();
           }
         },
+        onAutoplayBlocked: () => { if (poweredOn) holdQuiz(current); },
         onError: () => {
           if (!poweredOn) return;
           // 100 = removed/private, 101/150 = embedding disabled, 2/5 = bad id / HTML5 error

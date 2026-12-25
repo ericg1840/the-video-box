@@ -183,7 +183,7 @@
         <ol id="g-queue" class="g-queue"></ol>
       </section>
       <section class="g-card">
-        <label class="g-label" for="g-search">PICK A VIDEO</label>
+        <label id="g-pick" class="g-label" for="g-search">PICK A VIDEO</label>
         <input id="g-search" class="g-input" type="search" placeholder="Search artist, song or code…" autocomplete="off">
         <ul id="g-results" class="g-results"></ul>
       </section>
@@ -224,6 +224,7 @@
     function label(v) { return [v.artist, v.title].filter(Boolean).join(" – "); }
 
     // ---- party quiz ----
+    let singing = false;  // the TV is on the karaoke channel
     let quizKey = -1;     // the question on screen
     let sent = -1;        // the answer we've tapped, before the TV confirms it
     let drawn = "";       // what's on screen, so buttons aren't swapped out mid-tap when others answer
@@ -321,8 +322,13 @@
         li.querySelector("i").textContent = q.guest ? "📱 " + q.from : "";
         ol.appendChild(li);
       });
-      queuedCodes = new Set((s.queue || []).map((q) => q.code));
-      nowCode = s.now ? s.now.code : "";
+      singing = !!s.karaoke;
+      // any song nobody is signed up for can be sung, even if the channel is playing it to itself
+      const counts = (q) => !singing || q.taken;
+      queuedCodes = new Set((s.queue || []).filter(counts).map((q) => q.code));
+      nowCode = s.now && counts(s.now) ? s.now.code : "";
+      $("g-pick").textContent = singing ? "🎤 SIGN UP TO SING" : "PICK A VIDEO";
+      $("g-search").placeholder = singing ? "Search the karaoke songs…" : "Search artist, song or code…";
       renderResults();
     }
 
@@ -330,22 +336,24 @@
       const tokens = norm($("g-search").value).split(" ").filter(Boolean);
       const ul = $("g-results");
       ul.innerHTML = "";
-      if (!tokens.length) {
+      if (!tokens.length && !singing) {
         ul.innerHTML = '<li class="g-hint">Type an artist, a song or a 4-digit code.</li>';
         return;
       }
-      const found = catalog.filter((v) => tokens.every((t) => hay.get(v.code).includes(t))).slice(0, 40);
+      // karaoke versions show up on the karaoke channel (all of them), or when you ask for them
+      const wanted = (v) => singing ? v.genre === "karaoke" : v.genre !== "karaoke" || tokens.includes("karaoke");
+      const found = catalog.filter((v) => wanted(v) && tokens.every((t) => hay.get(v.code).includes(t))).slice(0, singing ? 100 : 40);
       if (!found.length) { ul.innerHTML = '<li class="g-hint">No matches.</li>'; return; }
       found.forEach((v) => {
         const li = document.createElement("li");
         const btn = document.createElement("button");
         btn.type = "button";
-        const state = v.code === nowCode ? "ON NOW" : queuedCodes.has(v.code) ? "IN LINE" : "ADD";
+        const state = v.code === nowCode ? "ON NOW" : queuedCodes.has(v.code) ? "IN LINE" : singing ? "SING" : "ADD";
         btn.innerHTML = `<b></b><span></span><em></em>`;
         btn.querySelector("b").textContent = v.code;
         btn.querySelector("span").textContent = label(v);
         btn.querySelector("em").textContent = state;
-        btn.disabled = state !== "ADD";
+        btn.disabled = state !== "ADD" && state !== "SING";
         btn.addEventListener("click", () => request(v));
         li.appendChild(btn);
         ul.appendChild(li);

@@ -1606,3 +1606,19 @@ html.tvmode .history { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .fact.show { animation: none; }
 }
+
+/* ===== The Year Was… picker ===== */
+.year-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.year-btn, .year-pick {
+  min-height: 40px;
+  padding: 4px 14px;
+  border: 2px solid #ffb347;
+  border-radius: 10px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: var(--pixel);
+  font-size: 1.25rem;
+}
+.year-pick { font-family: var(--chunky); font-size: 1.15rem; color: #ffb347; }
+.year-btn:hover:not(:disabled) { background: #ffb347; color: var(--ink); }
+.year-btn:disabled { opacity: 0.35; cursor: default; }

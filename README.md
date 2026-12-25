@@ -38,6 +38,10 @@ channels of the era: dial a 4-digit code and your video goes in line.
 - **Pop Facts.** Trivia bubbles about the artist, the song and the video pop up while it plays, timed to the video's own
   clock. Videos marked 💬 in the menu have their own facts (CH 22 plays only those); many others get facts about the artist,
   or a tip for more videos by them. The 💬 button (or `F`) turns the bubbles off. The facts live in `facts.js`.
+- **The Year Was…** Pick any year from 1970 to 2025 under the channel guide (or press 🎲 for a random one) and CH 24 plays that
+  year's videos, with bubbles about what else was going on: movies, gadgets, sports and TV. In TV mode, ◀ on the remote jumps
+  to a random year. "Match the channel" picks a set from the right decade. Title cards show each video's year, and typing a year
+  in the menu search finds its videos. Years and year facts live in `years.js`.
 - **Name That Video.** The ❓ button (or `G`) starts a guessing game: the picture is covered, a song plays, and you have
   20 seconds to pick from four answers (tap one or press 1–4). Then the video is revealed from the start. It plays videos from
   whatever channel you're on and hides their names in Coming up and on phone remotes. Videos you or guests order play normally.
@@ -79,25 +83,25 @@ channels of the era: dial a 4-digit code and your video goes in line.
 
 | Codes | Genre |
 |-------|-------|
-| 1000–1099 | Pop (75) |
+| 1000–1099 | Pop (88) |
 | 1100–1199 | Rock (28) |
 | 1200–1499 | 70s (174) |
 | 1500–1799 | 80s (216) |
 | 1800–1999 | 90s (136) |
 | 2000–2199 | 90s Rock (141) |
 | 2200–2399 | 2000s (97) |
-| 2400–2499 | Hip-Hop (55) |
-| 2500–2599 | Latin (23) |
+| 2400–2499 | Hip-Hop (57) |
+| 2500–2599 | Latin (24) |
 | 2600–2699 | Funk (10) |
-| 2700–2799 | Indie (23) |
+| 2700–2799 | Indie (24) |
 | 2800–2899 | Electronic (33) |
-| 2900–2999 | Country (32) |
+| 2900–2999 | Country (33) |
 | 3000–3099 | Christmas (32) |
 | 3100–3199 | New Year's (13, plus 7 borrowed from other genres) |
 | 3200–3299 | Halloween (12, plus 2 borrowed) |
 | 3300–3399 | Valentine's (9, plus 6 borrowed) |
-| 3400–3499 | R&B (28) |
-| 3500–3599 | K-Pop (16) |
+| 3400–3499 | R&B (29) |
+| 3500–3599 | K-Pop (17) |
 | 3600–3699 | Weird & Wonderful (14) |
 | 9900–9999 | Your own |
 
@@ -130,3 +134,5 @@ To give a video its own trivia, add its code to `VIDEO_FACTS` in `facts.js` (or 
 ```js
 "1999": ["One short, checked fact.", "Another one."],
 ```
+
+Add the new code to its release year in `years.js` as well, so it plays on The Year Was… channel.

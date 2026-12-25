@@ -11,7 +11,13 @@
   const FACTS = window.VIDEO_FACTS || {};           // by video code
   const ARTIST_FACTS = window.ARTIST_FACTS || {};   // by artist name
 
+  const YEAR_FACTS = window.YEAR_FACTS || {};       // by year
+  const YEAR_OF = {};                               // video code -> release year
+  Object.entries(window.VIDEO_YEARS || {}).forEach(([y, codes]) => codes.split(" ").forEach((c) => { YEAR_OF[c] = Number(y); }));
+
   const STORAGE_KEY = "videobox.custom";
+  const YEAR_KEY = "videobox.year";
+  const YEAR_MIN_VIDEOS = 4;        // a year needs this many videos to be offered
   const FAVS_KEY = "videobox.favs";
   const FACTS_KEY = "videobox.facts";
   const HISTORY_KEY = "videobox.history";
@@ -98,6 +104,9 @@
     { id: "weird", ch: 23, name: "Weird & Wonderful", tag: "WEIRD", sub: "Parodies, novelties & internet legends", genres: ["novelty"], color: "#9dff3b" },
     // match(v) picks videos by something other than genre
     { id: "facts", ch: 22, name: "💬 Pop Facts", tag: "FACTS", sub: "Famous videos and the stories behind them", match: (v) => !!FACTS[v.code], color: "#9ad8ff" },
+    // name, tag and sub follow whichever year is picked
+    { id: "year", ch: 24, get name() { return `The Year Was ${theYear}`; }, get tag() { return String(theYear); },
+      get sub() { return `The hits of ${theYear}, and what else was going on`; }, match: (v) => inYear(v, theYear), color: "#ffb347" },
     { id: "favs", ch: 99, name: "♥ My Favorites", tag: "FAVS", sub: "Your own personal channel", match: (v) => favs.has(v.id), color: "#ff5a7a" },
     { id: "auto", ch: 15, name: "Auto-Rotate", tag: "AUTO", sub: `A new block every ${AUTO_EVERY} videos`, genres: null, color: "#ffe23d" },
   ];
@@ -190,6 +199,12 @@
     quizChoices: $("quiz-choices"),
     quizToggle: $("quiz-toggle"),
     fav: $("fav"),
+    yearPick: $("year-pick"),
+    yearDown: $("year-down"),
+    yearUp: $("year-up"),
+    yearSpin: $("year-spin"),
+    tvHelpYear: $("tv-help-year"),
+    bumperKicker: $("bumper-kicker"),
     historyList: $("history-list"),
   };
 
@@ -202,6 +217,9 @@
   let dialed = "";
   let menuGenre = "all";
   let query = "";
+  const YEARS = [...new Set(Object.values(YEAR_OF))].sort((a, b) => a - b)
+    .filter((y) => window.VIDEO_POOL.filter((v) => inYear(v, y)).length >= YEAR_MIN_VIDEOS);
+  let theYear = loadYear();
   let favs = new Set(loadList(FAVS_KEY));      // YouTube ids
   let played = loadList(HISTORY_KEY);          // YouTube ids, newest first
   let mode = loadMode();     // selected block id (a BLOCKS id)
@@ -330,9 +348,14 @@
       return;
     }
     mode = id;
+    try { localStorage.setItem(MODE_KEY, mode); } catch (e) { /* ignore */ }
+    tuneIn();
+  }
+
+  // Start the selected channel from the top.
+  function tuneIn() {
     autoIndex = 0;
     autoCount = 0;
-    try { localStorage.setItem(MODE_KEY, mode); } catch (e) { /* ignore */ }
     resetUpcoming();
     renderGuide();
     applyTv(true);
@@ -342,6 +365,43 @@
       showChannelOsd();
       vhsGlitch(1400);
     }
+  }
+
+  // ---------- The Year Was… ----------
+
+  // Holiday videos sit out: nobody wants sleigh bells in the middle of 1984.
+  function inYear(v, y) {
+    return YEAR_OF[v.code] === y && v.genre !== "xmas" && v.genre !== "newyear";
+  }
+
+  function loadYear() {
+    let saved = 0;
+    try { saved = Number(localStorage.getItem(YEAR_KEY)); } catch (e) { /* ignore */ }
+    return YEARS.includes(saved) ? saved : YEARS.includes(1985) ? 1985 : YEARS[0];
+  }
+
+  // Pick a year and tune to its channel.
+  function setYear(y) {
+    if (!YEARS.includes(y) || (y === theYear && mode === "year")) return;
+    theYear = y;
+    try { localStorage.setItem(YEAR_KEY, String(y)); } catch (e) { /* ignore */ }
+    if (mode === "year") tuneIn(); else setMode("year");
+  }
+
+  function stepYear(dir) {
+    setYear(YEARS[YEARS.indexOf(theYear) + dir]);
+  }
+
+  function spinYear() {
+    setYear(pick(YEARS.filter((y) => y !== theYear)));
+  }
+
+  function renderYear() {
+    if (!els.yearPick.options.length) YEARS.forEach((y) => els.yearPick.add(new Option(String(y), String(y))));
+    els.yearPick.value = String(theYear);
+    els.yearDown.disabled = theYear === YEARS[0];
+    els.yearUp.disabled = theYear === YEARS[YEARS.length - 1];
+    els.tvHelpYear.hidden = mode !== "year";
   }
 
   // CH▲ / CH▼: step through the programming blocks like TV channels.
@@ -527,7 +587,8 @@
     const v = current.video;
     els.ltCode.textContent = v.code;
     els.ltArtist.textContent = v.artist || "";
-    els.ltTitle.textContent = v.title ? `"${v.title}"` : "";
+    const year = YEAR_OF[v.code];
+    els.ltTitle.textContent = v.title ? `"${v.title}"${year ? ` (${year})` : ""}` : "";
     els.ltFrom.textContent = current.shared ? "★ SENT BY A FRIEND ★"
       : current.mine ? "★ REQUESTED BY YOU ★" : `REQUESTED FROM ${current.from.toUpperCase()}`;
     els.lowerThird.classList.add("show");
@@ -545,7 +606,9 @@
   }
 
   function currentTv() {
-    return tvChoice === "auto" ? (TV_FOR_BLOCK[activeBlock().id] || "90s") : tvChoice;
+    if (tvChoice !== "auto") return tvChoice;
+    if (activeBlock().id === "year") return theYear < 1980 ? "70s" : theYear < 1990 ? "80s" : theYear < 2000 ? "90s" : "2000s";
+    return TV_FOR_BLOCK[activeBlock().id] || "90s";
   }
 
   // Put the chosen TV set on the page (styles key off <html data-tv="...">).
@@ -660,7 +723,8 @@
     const b = activeBlock();
     if (b.id === "all") return;
     els.bumper.style.setProperty("--c", b.color);
-    els.bumperName.textContent = b.name;
+    els.bumperKicker.textContent = b.id === "year" ? "THE YEAR WAS" : "NOW ENTERING";
+    els.bumperName.textContent = b.id === "year" ? String(theYear) : b.name;
     els.bumperSub.textContent = b.sub;
     els.bumper.classList.remove("show");
     void els.bumper.offsetWidth; // restart the animation
@@ -683,6 +747,7 @@
       btn.addEventListener("click", () => setMode(b.id));
       els.guideChips.appendChild(btn);
     });
+    renderYear();
     renderGuideStatus();
   }
 
@@ -746,7 +811,7 @@
   function haystack(v) {
     let h = hayCache.get(v.id);
     if (h === undefined) {
-      h = norm(`${v.code} ${v.artist} ${v.title} ${GENRE_LABELS[v.genre] || v.genre}`);
+      h = norm(`${v.code} ${v.artist} ${v.title} ${GENRE_LABELS[v.genre] || v.genre} ${YEAR_OF[v.code] || ""}`);
       h += " " + h.replace(/ /g, ""); // so "acdc" finds "AC/DC"
       hayCache.set(v.id, h);
     }
@@ -1011,6 +1076,11 @@
     if (more.length) {
       const m = pick(more);
       list.push({ tag: "MORE LIKE THIS", text: `Want more ${v.artist}? Dial ${m.code} for "${m.title}".` });
+    }
+    // on the year channel, every other bubble is about the year itself
+    if (activeBlock().id === "year") {
+      const news = shuffle((YEAR_FACTS[theYear] || []).slice()).slice(0, 3);
+      news.forEach((text, i) => list.splice(Math.min(i * 2, list.length), 0, { tag: `IN ${theYear}`, text }));
     }
     return list;
   }
@@ -1410,6 +1480,10 @@
   els.factsToggle.addEventListener("click", toggleFacts);
   els.quizToggle.addEventListener("click", toggleQuiz);
   els.fav.addEventListener("click", favCurrent);
+  els.yearPick.addEventListener("change", () => setYear(Number(els.yearPick.value)));
+  els.yearDown.addEventListener("click", () => stepYear(-1));
+  els.yearUp.addEventListener("click", () => stepYear(1));
+  els.yearSpin.addEventListener("click", spinYear);
   els.keypad.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-key]");
     if (b && !quizKey(b.dataset.key)) pressKey(b.dataset.key);
@@ -1584,7 +1658,7 @@
       case "ArrowUp": case "ChannelUp": stepChannel(1); return true;
       case "ArrowDown": case "ChannelDown": stepChannel(-1); return true;
       case "ArrowRight": case "MediaTrackNext": skip(); return true;
-      case "ArrowLeft": showTvHelp(); return true;
+      case "ArrowLeft": if (mode === "year") spinYear(); else showTvHelp(); return true;
       case "Enter": case "MediaPlayPause":
         if (!poweredOn) powerOn(); else togglePlay();
         return true;

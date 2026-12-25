@@ -8,6 +8,7 @@
 //   uncover()        show the picture
 //   join()           -> { svg, url, room, ready } for the lobby
 //   channel()        -> name of the channel the questions come from
+//   waitingText      shown while YouTube needs a tap before the song will play
 //   changed()        something phones should hear about
 //   sound("right" | "end")
 //   closed()         the quiz is over; go back to normal TV
@@ -41,6 +42,7 @@
     let key = 0;                // unique per question, so a late answer can't count for the next one
     let q = null;
     let startedAt = 0;          // 0 until the video is really playing
+    let held = false;           // the player is uncovered, because YouTube wants something
     let used = new Set();
     let timer = 0;
     let closed = false;
@@ -75,6 +77,7 @@
       used.add(q.video.id);
       key++;
       startedAt = 0;
+      held = false;
       phase = "ask";
       players.forEach((p) => { p.choice = -1; p.gain = 0; });
       after(STUCK_MS, ask);
@@ -86,8 +89,15 @@
     function playing() {
       if (phase !== "ask" || startedAt) return;
       startedAt = Date.now();
+      held = false;
       after(ASK_MS, reveal);
       update();
+    }
+
+    function hold(on) {
+      if (phase !== "ask" || startedAt || held === on) return;
+      held = on;
+      render();
     }
 
     function answer(pid, k, i) {
@@ -226,6 +236,11 @@
     }
 
     function drawQuestion() {
+      if (held) {
+        box.classList.add("peek");
+        box.append(el("p", "p-prompt", hooks.waitingText));
+        return;
+      }
       const over = phase === "reveal";
       const head = el("div", "p-head");
       head.append(el("span", "", `QUESTION ${n} OF ${QUESTIONS}`));
@@ -276,7 +291,7 @@
 
     return {
       open() { update(); const b = box.querySelector(".p-btn"); if (b) b.focus({ preventScroll: true }); },
-      start, close, join, rename, leave, answer, stateFor, playing,
+      start, close, join, rename, leave, answer, stateFor, playing, hold,
       refresh() { if (phase === "lobby") render(); },
       // true while questions are being played (not in the lobby or on the final screen)
       running: () => phase === "ask" || phase === "reveal" || phase === "watch",

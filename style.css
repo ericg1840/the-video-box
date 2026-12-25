@@ -1700,3 +1700,8 @@ html.quizzing .g-partybtn { display: none; }
 .gq-opt.on { outline: 4px solid #fff; }
 .gq-board { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 6px; }
 .gq-board li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 8px; background: var(--panel-2); }
+
+/* Quiz screens while YouTube needs a tap (or shows an ad): just a strip along the top, over the video's
+   title, with the player uncovered and tappable below it. */
+.quiz.peek, .party.peek { inset: 0 0 auto 0; justify-content: flex-start; padding: 12px 6%; text-align: center; }
+.quiz.peek > :not(.quiz-msg), .quiz.waiting .quiz-choices, .quiz.waiting .quiz-hint { display: none; }

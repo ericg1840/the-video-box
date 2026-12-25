@@ -35,6 +35,16 @@ channels of the era: dial a 4-digit code and your video goes in line.
   the queue: the stand-by screen says "A friend sent you ...", you turn on the TV, and it plays
   first, marked "SENT BY A FRIEND". Videos you added yourself are shared as `?v=<YouTube id>`, so the
   link works for anyone even though your 99xx codes only exist in your browser.
+- **Pop Facts.** Trivia bubbles about the artist, the song and the video pop up while it plays, timed to the video's own
+  clock. Videos marked 💬 in the menu have their own facts (CH 22 plays only those); many others get facts about the artist,
+  or a tip for more videos by them. The 💬 button (or `F`) turns the bubbles off. The facts live in `facts.js`.
+- **Name That Video.** The ❓ button (or `G`) starts a guessing game: the picture is covered, a song plays, and you have
+  20 seconds to pick from four answers (tap one or press 1–4). Then the video is revealed from the start. It plays videos from
+  whatever channel you're on and hides their names in Coming up and on phone remotes. Videos you or guests order play normally.
+- **My Favorites.** Press ♥ on the TV (or `H`), or on any menu entry. Favorites get their own menu tab and channel (CH 99).
+- **What was that?** The last 12 videos played are listed under Coming up; click one to order it again.
+- **Genre channels.** Hip-hop (CH 16), R&B (17), dance & funk (18), Latin (19), K-pop (20), modern pop (21) and
+  Weird & Wonderful (23).
 - **Holiday channels.** Four seasonal blocks sit in the channel guide: 🎄 Christmas (CH 25), 🎆 New Year's Eve
   (CH 01), 🎃 Halloween (CH 31) and 💘 Valentine's Hour (CH 02), with their own videos in the 3000s (plus a few
   favourites borrowed from the main menu). When a holiday is in season (Valentine's Feb 1-14, Halloween in
@@ -69,26 +79,29 @@ channels of the era: dial a 4-digit code and your video goes in line.
 
 | Codes | Genre |
 |-------|-------|
-| 1000–1099 | Pop (60) |
+| 1000–1099 | Pop (75) |
 | 1100–1199 | Rock (28) |
 | 1200–1499 | 70s (174) |
-| 1500–1799 | 80s (192) |
-| 1800–1999 | 90s (129) |
-| 2000–2199 | 90s Rock (131) |
-| 2200–2399 | 2000s (82) |
-| 2400–2499 | Hip-Hop (14) |
-| 2500–2599 | Latin (2) |
-| 2600–2699 | Funk (3) |
-| 2700–2799 | Indie (10) |
-| 2800–2899 | Electronic (6) |
+| 1500–1799 | 80s (216) |
+| 1800–1999 | 90s (136) |
+| 2000–2199 | 90s Rock (141) |
+| 2200–2399 | 2000s (97) |
+| 2400–2499 | Hip-Hop (55) |
+| 2500–2599 | Latin (23) |
+| 2600–2699 | Funk (10) |
+| 2700–2799 | Indie (23) |
+| 2800–2899 | Electronic (33) |
 | 2900–2999 | Country (32) |
 | 3000–3099 | Christmas (32) |
 | 3100–3199 | New Year's (13, plus 7 borrowed from other genres) |
 | 3200–3299 | Halloween (12, plus 2 borrowed) |
 | 3300–3399 | Valentine's (9, plus 6 borrowed) |
+| 3400–3499 | R&B (28) |
+| 3500–3599 | K-Pop (16) |
+| 3600–3699 | Weird & Wonderful (14) |
 | 9900–9999 | Your own |
 
-Keys: `0`–`9` dial · `#` random code (within the current block) · `*`/`Esc` clear · `Space` pause · `S` skip · `/` search · `[` `]` channel · `P` power · `L` copy link.
+Keys: `0`–`9` dial · `#` random code (within the current block) · `*`/`Esc` clear · `Space` pause · `S` skip · `/` search · `[` `]` channel · `P` power · `L` copy link · `F` facts · `G` guessing game · `H` favorite · `T` TV mode.
 
 ## Running it
 
@@ -110,4 +123,10 @@ Edit `videos.js` and add an entry using the next unused code in the genre's bloc
 
 ```js
 { code: "1999", id: "dQw4w9WgXcQ", title: "Never Gonna Give You Up", artist: "Rick Astley", genre: "pop" },
+```
+
+To give a video its own trivia, add its code to `VIDEO_FACTS` in `facts.js` (or the artist's name to `ARTIST_FACTS`):
+
+```js
+"1999": ["One short, checked fact.", "Another one."],
 ```

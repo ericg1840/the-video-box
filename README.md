@@ -63,6 +63,10 @@ channels of the era: dial a 4-digit code and your video goes in line.
   channel, ▶ skips, OK pauses or plays (or turns the TV on), 0-9 dial a code, Back clears digits then exits. The cursor
   hides itself until you move the mouse. TV browsers (Fire TV, Android/Google TV, Samsung, LG, Chromecast) start in TV mode
   automatically, and you can open `?tv=1` anywhere to start in it.
+- **Party Quiz.** Press 🎉 "Play a party quiz" (or `Q`, or the button on a phone remote). Guests scan the code, and each of the
+  10 questions plays a mystery video from the current channel: name it, or guess its year. Everyone answers on their own phone,
+  and faster right answers score more (1,000 down to 500 points). The TV shows the scores and crowns a winner. A phone that
+  drops out and comes back keeps its score, and videos guests ordered wait until the quiz is over. The game lives in `party.js`.
 - **Phone remote.** Press "Let guests pick the next video" under Coming up (TV mode starts it automatically) and the
   TV shows a QR code and room code. Guests scan it, land on a simple remote page on their phone, search the menu and
   tap a video to add it. Their picks go behind your own orders and ahead of the phantom callers, are labelled with
@@ -105,7 +109,7 @@ channels of the era: dial a 4-digit code and your video goes in line.
 | 3600–3699 | Weird & Wonderful (14) |
 | 9900–9999 | Your own |
 
-Keys: `0`–`9` dial · `#` random code (within the current block) · `*`/`Esc` clear · `Space` pause · `S` skip · `/` search · `[` `]` channel · `P` power · `L` copy link · `F` facts · `G` guessing game · `H` favorite · `T` TV mode.
+Keys: `0`–`9` dial · `#` random code (within the current block) · `*`/`Esc` clear · `Space` pause · `S` skip · `/` search · `[` `]` channel · `P` power · `L` copy link · `F` facts · `G` guessing game · `Q` party quiz · `H` favorite · `T` TV mode.
 
 ## Running it
 

@@ -341,7 +341,7 @@
   }
 
   function setMode(id) {
-    if (!BLOCK_BY_ID[id] || id === mode) return;
+    if (!BLOCK_BY_ID[id] || id === mode || partyBusy()) return;
     if (id === "favs" && !favs.size) {
       setLcd(null, "PRESS ♥ TO ADD A FAVORITE", true);
       resetLcdSoon();
@@ -383,6 +383,7 @@
   // Pick a year and tune to its channel.
   function setYear(y) {
     if (!YEARS.includes(y) || (y === theYear && mode === "year")) return;
+    if (partyBusy()) { renderYear(); return; }
     theYear = y;
     try { localStorage.setItem(YEAR_KEY, String(y)); } catch (e) { /* ignore */ }
     if (mode === "year") tuneIn(); else setMode("year");
@@ -531,6 +532,7 @@
   function powerOff() {
     if (!poweredOn) return;
     poweredOn = false;
+    if (party) party.close();
     clearPowerTimers();
     [lowerThirdTimer, bumperTimer, osdTimer, vhsTimer, glitchTimer].forEach(clearTimeout);
     els.lowerThird.classList.remove("show");
@@ -561,13 +563,14 @@
   }
 
   function togglePlay() {
-    if (!poweredOn || !playerReady) return;
+    if (!poweredOn || !playerReady || (party && party.asking())) return;
     if (player.getPlayerState() === YT.PlayerState.PLAYING) player.pauseVideo();
     else player.playVideo();
   }
 
   function skip() {
     if (!poweredOn) powerOn();
+    else if (party && party.running()) party.skip();
     else {
       playNext();
       showChannelOsd();
@@ -666,6 +669,7 @@
   }
 
   function showChannelOsd() {
+    if (party) return; // the quiz has the screen
     const b = activeBlock();
     showOsd(`CH ${pad2(b.ch)}`, b.name.toUpperCase());
   }
@@ -720,6 +724,7 @@
   }
 
   function showBumper() {
+    if (party) return;
     const b = activeBlock();
     if (b.id === "all") return;
     els.bumper.style.setProperty("--c", b.color);
@@ -758,6 +763,7 @@
       : `ON NOW: CH ${pad2(b.ch)} ${b.name} · ${b.sub}`;
     if (mode === "auto") text += ` · next block in ${Math.max(0, AUTO_EVERY - autoCount)}`;
     els.guideNow.textContent = text;
+    if (party) party.refresh();
     els.bugBlock.textContent = mode === "all" ? "" : b.tag;
     els.chinCh.textContent = poweredOn ? pad2(b.ch) : "--";
   }
@@ -1107,7 +1113,7 @@
   }
 
   function factTick() {
-    if (!factsOn || !poweredOn || !current || current.mystery || !playerReady) return;
+    if (party || !factsOn || !poweredOn || !current || current.mystery || !playerReady) return;
     if (player.getPlayerState() !== YT.PlayerState.PLAYING) return;
     const dur = player.getDuration();
     const now = player.getCurrentTime();
@@ -1158,15 +1164,19 @@
     return a;
   }
 
-  function startQuiz(item) {
-    const v = item.video;
+  // The right video and three wrong ones (from the same genre where possible), shuffled.
+  function quizOptions(v) {
     const options = [v];
     const consider = (list) => shuffle(list.slice()).forEach((x) => {
       if (options.length < 4 && x.artist && x.title && !options.some((o) => o.artist === x.artist || norm(o.title) === norm(x.title))) options.push(x);
     });
     consider(catalog().filter((x) => x.genre === v.genre));
     consider(catalog());
-    shuffle(options);
+    return shuffle(options);
+  }
+
+  function startQuiz(item) {
+    const options = quizOptions(item.video);
     item.mystery = true;
     quizAnswer = { options, item, started: false };
     els.quizMsg.textContent = "Listen up… what's playing?";
@@ -1243,6 +1253,7 @@
   }
 
   function toggleQuiz() {
+    if (party) return;
     quizOn = !quizOn;
     renderToggles();
     if (quizOn) {
@@ -1263,6 +1274,124 @@
   function quizKey(key) {
     if (!quizAnswer || !/^[1-4]$/.test(key)) return false;
     answerQuiz(Number(key) - 1);
+    return true;
+  }
+
+  // ---------- Party Quiz (the game itself is in party.js) ----------
+
+  let party = null;
+  let joinInfo = null;          // latest { url, room, status } from the phone remote
+  let endArmed = 0;             // Back has to be pressed twice to end a game
+
+  function partyBusy() {
+    if (!party || !party.running()) return false;
+    setLcd(null, "QUIZ IN PROGRESS", true);
+    resetLcdSoon();
+    return true;
+  }
+
+  // Three wrong years near the right one, in order. At least two years apart, since a hit can straddle two.
+  function yearOptions(y) {
+    const years = [y];
+    const last = new Date().getFullYear();
+    shuffle([-9, -8, -7, -6, -5, -4, -3, -2, 2, 3, 4, 5, 6, 7, 8, 9]).forEach((d) => {
+      const x = y + d;
+      if (years.length < 4 && x <= last && years.every((o) => Math.abs(o - x) >= 2)) years.push(x);
+    });
+    return years.sort((a, b) => a - b);
+  }
+
+  // Every third question is "what year?", unless the channel gives the year away.
+  function drawQuestion(used, n) {
+    const fits = (v) => v.artist && v.title && !used.has(v.id) && !broken.has(v.id);
+    let pool = blockPool().filter(fits);
+    if (!pool.length) pool = catalog().filter(fits);
+    const dated = n % 3 === 0 && mode !== "year" ? pool.filter((v) => YEAR_OF[v.code]) : [];
+    if (dated.length) {
+      const v = pick(dated);
+      const years = yearOptions(YEAR_OF[v.code]);
+      return { video: v, label: `${videoLabel(v)} (${YEAR_OF[v.code]})`, prompt: `What year is this from? ${videoLabel(v)}`, options: years.map(String), answer: years.indexOf(YEAR_OF[v.code]) };
+    }
+    if (!pool.length) return null;
+    const v = pick(pool);
+    const options = quizOptions(v);
+    return { video: v, label: videoLabel(v), prompt: "What's playing?", options: options.map(videoLabel), answer: options.indexOf(v) };
+  }
+
+  // Plays a question's video without touching Coming up, so orders wait until the quiz is over.
+  function playPartyVideo(video) {
+    resetFacts();
+    hideOverlays();
+    current = { video, from: "THE PARTY", mystery: true };
+    burstStatic();
+    if (playerReady) loadCurrent();
+    renderNowPlaying();
+    renderMenu();
+  }
+
+  function hideOverlays() {
+    delete els.lowerThird.dataset.shownFor;
+    els.lowerThird.classList.remove("show");
+    els.bumper.classList.remove("show");
+  }
+
+  function openParty() {
+    if (party || !window.VBParty) return;
+    if (quizOn) toggleQuiz();
+    startRemote();
+    party = window.VBParty.create($("party"), {
+      draw: drawQuestion,
+      play: playPartyVideo,
+      uncover() {
+        if (!current || !current.mystery) return;
+        current.mystery = false;
+        addHistory(current.video);
+        renderNowPlaying();
+        renderMenu();
+        showLowerThird();
+      },
+      join: () => joinInfo
+        ? { svg: window.VBRemote.qrSvg(joinInfo.url), url: joinInfo.url.replace(/^https?:\/\//, ""), room: joinInfo.room, ready: joinInfo.status === "ready" }
+        : { svg: "", url: "", room: "", ready: false },
+      channel: () => activeBlock().name,
+      changed: remoteChanged,
+      sound: (s) => (s === "right" ? confirmTone() : busyTone()),
+      closed() {
+        const stranded = current && current.mystery;
+        party = null;
+        remoteChanged();
+        if (stranded && poweredOn) playNext(); // stopped mid-question
+      },
+    });
+    if (remoteHost) remoteHost.guests().forEach((g) => party.join(g.pid, g.label));
+    if (!poweredOn) powerOn();
+    hideOverlays();
+    els.osd.classList.remove("show");
+    party.open();
+    // once the QR panel has finished shifting the page around
+    if (!tvMode) setTimeout(() => els.picture.scrollIntoView({ block: "center" }), 60);
+  }
+
+  // A phone pressed its quiz button: open the lobby, start, or play again, whichever is next.
+  function partyFromPhone() {
+    if (!poweredOn) return { ok: false, msg: "Turn on the TV first" };
+    if (!party) { openParty(); return { ok: true, msg: "Quiz opened on the TV" }; }
+    party.start();
+    return null;
+  }
+
+  // OK starts (or replays), Back closes. Returns true if the key was for the quiz.
+  function partyKey(e) {
+    if (!party) return false;
+    if (e.key === "Enter" && !e.target.matches("button")) { party.start(); return true; }
+    if (!["Escape", "Backspace", "GoBack", "BrowserBack"].includes(e.key) || dialed) return false;
+    if (party.running() && Date.now() > endArmed) {
+      endArmed = Date.now() + 4000;
+      showOsd("END THE QUIZ?", "PRESS BACK AGAIN");
+    } else {
+      endArmed = 0;
+      party.close();
+    }
     return true;
   }
 
@@ -1425,7 +1554,7 @@
             consecutiveErrors = 0;
             els.toggle.textContent = "❚❚";
             fillMissingMetadata();
-            if (current.mystery) { startQuizClock(); return; }
+            if (current.mystery) { if (party) party.playing(); else startQuizClock(); return; }
             if (!els.lowerThird.dataset.shownFor || els.lowerThird.dataset.shownFor !== current.video.id + current.from) {
               els.lowerThird.dataset.shownFor = current.video.id + current.from;
               showLowerThird();
@@ -1433,7 +1562,7 @@
           } else if (e.data === YT.PlayerState.PAUSED) {
             els.toggle.textContent = "▶";
           } else if (e.data === YT.PlayerState.ENDED) {
-            playNext();
+            if (party && party.running()) party.ended(); else playNext();
           }
         },
         onError: () => {
@@ -1444,9 +1573,11 @@
           consecutiveErrors++;
           if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
             consecutiveErrors = 0;
+            if (party) { current.mystery = false; party.close(); }
             setLcd("- - - -", "SIGNAL LOST · PRESS SKIP");
             return;
           }
+          if (party && party.running()) { party.failed(); return; }
           playNext();
         },
       },
@@ -1539,9 +1670,10 @@
 
   const MYSTERY = { code: "????", artist: "", title: "Mystery video" };
 
-  function remoteState() {
+  function remoteState(guest) {
     const brief = (v) => ({ code: v.code, artist: v.artist, title: v.title });
     return {
+      quiz: party ? party.stateFor(guest.pid) : null,
       poweredOn,
       now: !current ? null : current.mystery ? MYSTERY : brief(current.video),
       block: activeBlock().name,
@@ -1563,6 +1695,8 @@
   }
 
   function remoteStatus(info) {
+    joinInfo = info;
+    if (party) party.refresh();
     remoteEls.live.hidden = false;
     remoteEls.start.hidden = true;
     remoteEls.url.textContent = info.url.replace(/^https?:\/\//, "");
@@ -1577,13 +1711,24 @@
   function startRemote() {
     if (remoteHost || !window.VBRemote) return;
     try { localStorage.setItem(REMOTE_KEY, "1"); } catch (e) { /* ignore */ }
-    remoteHost = window.VBRemote.createHost({ getState: remoteState, onRequest: remoteRequest, onStatus: remoteStatus });
+    remoteHost = window.VBRemote.createHost({
+      getState: remoteState,
+      onRequest: remoteRequest,
+      onStatus: remoteStatus,
+      onJoin: (g) => { if (party) party.join(g.pid, g.label); },
+      onRename: (g) => { if (party) party.rename(g.pid, g.label); },
+      onLeave: (g) => { if (party) party.leave(g.pid); },
+      onAnswer: (g, key, i) => { if (party) party.answer(g.pid, key, i); },
+      onParty: partyFromPhone,
+    });
   }
 
   function stopRemote() {
+    if (party) party.close();
     try { localStorage.removeItem(REMOTE_KEY); } catch (e) { /* ignore */ }
     if (remoteHost) remoteHost.stop();
     remoteHost = null;
+    joinInfo = null;
     remoteEls.live.hidden = true;
     remoteEls.start.hidden = false;
     remoteEls.qr.innerHTML = "";
@@ -1592,6 +1737,7 @@
 
   remoteEls.start.addEventListener("click", startRemote);
   remoteEls.stop.addEventListener("click", stopRemote);
+  $("party-open").addEventListener("click", openParty);
 
   // ---------- TV mode: big picture, remote-friendly keys, fullscreen, screen kept awake ----------
 
@@ -1672,11 +1818,13 @@
   document.addEventListener("keydown", (e) => {
     if (e.target.matches("input, textarea, select") || e.metaKey || e.ctrlKey || e.altKey) return;
     wake();
+    if (partyKey(e)) { e.preventDefault(); return; }
     if (quizKey(e.key)) { e.preventDefault(); return; }
     if (tvMode && !(e.key === "Enter" && e.target.matches("button")) && tvRemoteKey(e)) { e.preventDefault(); return; }
     if (e.key === "t" || e.key === "T") { e.preventDefault(); setTvMode(!tvMode); return; }
     if (e.key === "f" || e.key === "F") { e.preventDefault(); toggleFacts(); return; }
     if (e.key === "g" || e.key === "G") { e.preventDefault(); toggleQuiz(); return; }
+    if (e.key === "q" || e.key === "Q") { e.preventDefault(); openParty(); return; }
     if (e.key === "h" || e.key === "H") { e.preventDefault(); favCurrent(); return; }
     if (/^[0-9]$/.test(e.key) || e.key === "#" || e.key === "*") { e.preventDefault(); pressKey(e.key); }
     else if (e.key === "Escape" || e.key === "Backspace") { e.preventDefault(); pressKey("*"); }

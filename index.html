@@ -78,6 +78,9 @@
           <p class="quiz-hint">Tap an answer or press 1–4</p>
         </div>
 
+        <!-- Party Quiz: drawn by party.js -->
+        <div id="party" class="party" hidden></div>
+
         <div class="scanlines" aria-hidden="true"></div>
 
         <!-- on-screen display, like a TV remote: CH 08 -->
@@ -176,6 +179,7 @@
       <div id="remote-card" class="remote-card">
         <h2>Phone remote</h2>
         <button id="remote-start" class="remote-btn" type="button">📱 Let guests pick the next video</button>
+        <button id="party-open" class="remote-btn party-btn" type="button">🎉 Play a party quiz</button>
         <div id="remote-live" hidden>
           <div class="remote-row">
             <div id="remote-qr" class="remote-qr" aria-label="QR code for the phone remote"></div>
@@ -223,7 +227,7 @@
   </div>
 
   <footer>
-    Keys: <kbd>0</kbd>–<kbd>9</kbd> dial · <kbd>Space</kbd> pause · <kbd>S</kbd> skip · <kbd>Esc</kbd> clear · <kbd>/</kbd> search · <kbd>[</kbd> <kbd>]</kbd> channel · <kbd>P</kbd> power · <kbd>L</kbd> copy link · <kbd>T</kbd> TV mode · <kbd>F</kbd> facts · <kbd>G</kbd> guessing game · <kbd>H</kbd> favorite
+    Keys: <kbd>0</kbd>–<kbd>9</kbd> dial · <kbd>Space</kbd> pause · <kbd>S</kbd> skip · <kbd>Esc</kbd> clear · <kbd>/</kbd> search · <kbd>[</kbd> <kbd>]</kbd> channel · <kbd>P</kbd> power · <kbd>L</kbd> copy link · <kbd>T</kbd> TV mode · <kbd>F</kbd> facts · <kbd>G</kbd> guessing game · <kbd>Q</kbd> party quiz · <kbd>H</kbd> favorite
   </footer>
 
   <!-- TV mode extras -->
@@ -240,6 +244,7 @@
   <script src="facts.js"></script>
   <script src="years.js"></script>
   <script src="remote.js"></script>
+  <script src="party.js"></script>
   <script src="app.js"></script>
   <script src="https://www.youtube.com/iframe_api" async></script>
 </body>

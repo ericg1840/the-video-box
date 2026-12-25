@@ -7,6 +7,7 @@
   const PREFIX = "videobox-";
   const ROOM_KEY = "videobox.room";
   const NAME_KEY = "videobox.guestname";
+  const PID_KEY = "videobox.playerid";
   const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I
   const hasPeer = () => !!(window.peerjs && window.peerjs.Peer);
 
@@ -26,7 +27,10 @@
 
   // ---------------- host (the TV) ----------------
 
-  // hooks: getState() -> object sent to phones, onRequest(code, guest) -> { ok, msg },
+  // guest.pid is a phone's own lasting id, so a phone that drops and reconnects keeps its quiz score.
+  // hooks: getState(guest) -> object sent to that phone, onRequest(code, guest) -> { ok, msg },
+  //        onJoin(guest) / onRename(guest) / onLeave(guest),
+  //        onAnswer(guest, key, choice) and onParty(guest) -> { ok, msg } for the party quiz,
   //        onStatus(info) -> UI update { status, room, url, count }
   function createHost(hooks) {
     let room = null;
@@ -48,7 +52,9 @@
     }
 
     function sendTo(conn) {
-      try { if (conn.open) conn.send(Object.assign({ t: "state", room }, hooks.getState())); } catch (e) { /* ignore */ }
+      const guest = guests.get(conn);
+      if (!guest || !guest.pid) return; // hasn't said hello yet
+      try { if (conn.open) conn.send(Object.assign({ t: "state", room }, hooks.getState(guest))); } catch (e) { /* ignore */ }
     }
 
     function broadcast() {
@@ -65,7 +71,17 @@
         if (msg.t === "hello") {
           const n = cleanName(msg.name);
           if (n) guest.label = n;
+          if (!guest.pid) {
+            guest.pid = /^[a-z0-9]{8,32}$/.test(msg.pid) ? msg.pid : guest.id;
+            guests.set(conn, guest); // "open" normally did this already
+            hooks.onJoin(guest);
+          } else hooks.onRename(guest);
           sendTo(conn);
+        } else if (msg.t === "ans") {
+          if (guest.pid) hooks.onAnswer(guest, msg.key, msg.i);
+        } else if (msg.t === "party") {
+          const res = hooks.onParty(guest);
+          if (res) { try { conn.send({ t: "ack", ok: !!res.ok, msg: res.msg }); } catch (e) { /* ignore */ } }
         } else if (msg.t === "req") {
           const n = cleanName(msg.name);
           if (n) guest.label = n;
@@ -74,7 +90,7 @@
           try { conn.send({ t: "ack", ok: !!res.ok, msg: res.msg, code: msg.code }); } catch (e) { /* ignore */ }
         }
       });
-      const gone = () => { if (guests.delete(conn)) report(); };
+      const gone = () => { if (guests.delete(conn)) { report(); if (guest.pid) hooks.onLeave(guest); } };
       conn.on("close", gone);
       conn.on("error", gone);
     }
@@ -113,6 +129,7 @@
     open();
     return {
       broadcast,
+      guests: () => [...guests.values()].filter((g) => g.pid),
       stop() {
         stopped = true;
         clearTimeout(sendTimer);
@@ -150,6 +167,12 @@
         <div class="g-logo"><small>THE</small>VIDEO<b>BOX</b></div>
         <div id="g-status" class="g-status">Connecting…</div>
       </header>
+      <section id="g-quiz" class="g-card g-quiz" hidden></section>
+      <section class="g-card g-namecard">
+        <label class="g-label" for="g-name">YOUR NAME (SHOWN ON THE TV)</label>
+        <input id="g-name" class="g-input" maxlength="14" placeholder="Optional" autocomplete="nickname">
+        <button id="g-party" class="g-big g-partybtn" type="button">🎉 Start a party quiz on the TV</button>
+      </section>
       <section class="g-card">
         <div class="g-label">NOW PLAYING</div>
         <div id="g-now" class="g-now">–</div>
@@ -160,8 +183,6 @@
         <ol id="g-queue" class="g-queue"></ol>
       </section>
       <section class="g-card">
-        <label class="g-label" for="g-name">YOUR NAME (SHOWN ON THE TV)</label>
-        <input id="g-name" class="g-input" maxlength="14" placeholder="Optional" autocomplete="nickname">
         <label class="g-label" for="g-search">PICK A VIDEO</label>
         <input id="g-search" class="g-input" type="search" placeholder="Search artist, song or code…" autocomplete="off">
         <ul id="g-results" class="g-results"></ul>
@@ -171,6 +192,13 @@
     const $ = (id) => root.querySelector("#" + id);
     const nameInput = $("g-name");
     try { nameInput.value = localStorage.getItem(NAME_KEY) || ""; } catch (e) { /* ignore */ }
+
+    let pid = "";
+    try { pid = localStorage.getItem(PID_KEY) || ""; } catch (e) { /* ignore */ }
+    if (!/^[a-z0-9]{8,32}$/.test(pid)) {
+      pid = [...crypto.getRandomValues(new Uint8Array(10))].map((b) => b.toString(16).padStart(2, "0")).join("");
+      try { localStorage.setItem(PID_KEY, pid); } catch (e) { /* ignore */ }
+    }
 
     let conn = null;
     let peer = null;
@@ -195,7 +223,92 @@
 
     function label(v) { return [v.artist, v.title].filter(Boolean).join(" – "); }
 
+    // ---- party quiz ----
+    let quizKey = -1;     // the question on screen
+    let sent = -1;        // the answer we've tapped, before the TV confirms it
+    let drawn = "";       // what's on screen, so buttons aren't swapped out mid-tap when others answer
+
+    function send(msg) {
+      if (!conn || !conn.open) { toast("Not connected to the TV yet", false); return false; }
+      conn.send(msg);
+      return true;
+    }
+
+    function add(parent, tag, cls, text) {
+      const e = document.createElement(tag);
+      e.className = cls;
+      if (text != null) e.textContent = text;
+      parent.appendChild(e);
+      return e;
+    }
+
+    function bigButton(parent, text) {
+      const b = add(parent, "button", "g-big", text);
+      b.type = "button";
+      b.addEventListener("click", () => send({ t: "party" }));
+    }
+
+    function renderQuiz(z) {
+      const box = $("g-quiz");
+      const look = JSON.stringify(z ? { ...z, left: 0, players: z.phase === "lobby" ? z.players : 0 } : null);
+      if (look === drawn) return;
+      drawn = look;
+      box.hidden = !z;
+      document.documentElement.classList.toggle("quizzing", !!z);
+      document.documentElement.classList.toggle("quiz-lobby", !!z && z.phase === "lobby");
+      box.innerHTML = "";
+      if (!z) return;
+      const you = z.you || { score: 0, choice: -1, place: "", of: 0 };
+      if (z.phase === "lobby") {
+        add(box, "div", "gq-title", "You're in!");
+        add(box, "p", "gq-text", `${z.players} player${z.players === 1 ? "" : "s"} so far. ${z.total} questions: the faster you're right, the more you score.`);
+        bigButton(box, "Everyone's here: start!");
+        return;
+      }
+      if (z.phase === "final") {
+        add(box, "div", "gq-title", you.rank === 1 && you.score ? "🏆 You won!" : `You came ${you.place}`);
+        add(box, "p", "gq-text", `${you.score} points`);
+        const ol = add(box, "ol", "gq-board");
+        (z.top || []).forEach((p) => { const li = add(ol, "li", ""); add(li, "span", "", p.name); add(li, "b", "", String(p.score)); });
+        bigButton(box, "Play again");
+        return;
+      }
+      add(box, "div", "g-label", `QUESTION ${z.n} OF ${z.total} · ${you.score} POINTS`);
+      if (z.phase === "watch") {
+        add(box, "div", "gq-title", you.gain ? `✓ +${you.gain}` : "✗ No points");
+        add(box, "p", "gq-text", `You're ${you.place} of ${you.of}. Next question soon…`);
+        return;
+      }
+      if (z.key !== quizKey) { quizKey = z.key; sent = -1; }
+      const choice = you.choice !== -1 ? you.choice : sent;
+      const over = z.phase === "reveal";
+      add(box, "div", "gq-title", over ? (you.gain ? `✓ +${you.gain}` : you.choice === -1 ? "Time's up!" : "✗ Not this time")
+        : !z.ready ? "Get ready…" : choice !== -1 ? "Locked in!" : z.prompt);
+      if (!over) {
+        const bar = add(box, "div", "gq-bar");
+        const fill = add(bar, "i", z.ready ? "run" : "");
+        fill.style.animationDuration = `${z.ms}ms`;
+        fill.style.animationDelay = `${z.left - z.ms}ms`;
+      }
+      z.options.forEach((text, i) => {
+        const b = add(box, "button", `gq-opt c${i + 1}`);
+        b.type = "button";
+        add(b, "b", "", String(i + 1));
+        add(b, "span", "", text);
+        b.disabled = over || !z.ready || choice !== -1;
+        if (over ? i === z.answer : i === choice) b.classList.add("on");
+        b.addEventListener("click", () => {
+          if (sent !== -1 || !send({ t: "ans", key: z.key, i })) return;
+          sent = i;
+          box.querySelectorAll(".gq-opt").forEach((o) => { o.disabled = true; });
+          b.classList.add("on");
+          box.querySelector(".gq-title").textContent = "Locked in!";
+        });
+      });
+    }
+
     function renderState(s) {
+      renderQuiz(s.quiz);
       $("g-now").textContent = s.now ? `#${s.now.code}  ${label(s.now)}` : (s.poweredOn === false ? "The TV is off" : "–");
       $("g-block").textContent = s.block || "";
       const ol = $("g-queue");
@@ -255,7 +368,7 @@
       const retry = (text, ms) => { setStatus(text, false); clearTimeout(retryTimer); retryTimer = setTimeout(connect, ms); };
       peer.on("open", () => {
         conn = peer.connect(PREFIX + room, { reliable: true });
-        conn.on("open", () => { setStatus("Connected ✓", true); conn.send({ t: "hello", name: cleanName(nameInput.value) }); });
+        conn.on("open", () => { setStatus("Connected ✓", true); conn.send({ t: "hello", pid, name: cleanName(nameInput.value) }); });
         conn.on("data", (m) => {
           if (!m) return;
           if (m.t === "state") renderState(m);
@@ -271,6 +384,12 @@
       peer.on("disconnected", () => { try { peer.reconnect(); } catch (e) { /* ignore */ } });
     }
 
+    nameInput.addEventListener("change", () => {
+      const name = cleanName(nameInput.value);
+      try { localStorage.setItem(NAME_KEY, name); } catch (e) { /* ignore */ }
+      if (conn && conn.open) conn.send({ t: "hello", pid, name });
+    });
+    $("g-party").addEventListener("click", () => send({ t: "party" }));
     $("g-search").addEventListener("input", renderResults);
     renderResults();
     connect();

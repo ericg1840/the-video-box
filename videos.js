@@ -1227,6 +1227,7 @@ window.VIDEO_POOL = [
   { code: "1083", id: "V9PVRfjEBTI", title: "BIRDS OF A FEATHER", artist: "Billie Eilish", genre: "pop" },
   { code: "2932", id: "t7bQwwqW-Hc", title: "A Bar Song (Tipsy)", artist: "Shaboozey", genre: "country" },
   { code: "2456", id: "H58vbez_m4E", title: "Not Like Us", artist: "Kendrick Lamar", genre: "hip-hop" },
+  { code: "2457", id: "qYx7YG0RsFY", title: "I Love College", artist: "Asher Roth", genre: "hip-hop" },
   { code: "1084", id: "vBynw9Isr28", title: "Abracadabra", artist: "Lady Gaga", genre: "pop" },
   { code: "1085", id: "aSugSGCC12I", title: "Manchild", artist: "Sabrina Carpenter", genre: "pop" },
   { code: "1086", id: "u2ah9tWTkmk", title: "Ordinary", artist: "Alex Warren", genre: "pop" },

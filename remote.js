@@ -31,6 +31,7 @@
   // hooks: getState(guest) -> object sent to that phone, onRequest(code, guest) -> { ok, msg },
   //        onJoin(guest) / onRename(guest) / onLeave(guest),
   //        onAnswer(guest, key, choice) and onParty(guest) -> { ok, msg } for the party quiz,
+  //        onSkipVote(guest, key) -> { ok, msg },
   //        onStatus(info) -> UI update { status, room, url, count }
   function createHost(hooks) {
     let room = null;
@@ -79,6 +80,10 @@
           sendTo(conn);
         } else if (msg.t === "ans") {
           if (guest.pid) hooks.onAnswer(guest, msg.key, msg.i);
+        } else if (msg.t === "skip") {
+          if (!guest.pid) return;
+          const res = hooks.onSkipVote(guest, msg.key);
+          try { conn.send({ t: "ack", ok: !!res.ok, msg: res.msg }); } catch (e) { /* ignore */ }
         } else if (msg.t === "party") {
           const res = hooks.onParty(guest);
           if (res) { try { conn.send({ t: "ack", ok: !!res.ok, msg: res.msg }); } catch (e) { /* ignore */ } }
@@ -182,6 +187,7 @@
         <div class="g-label">NOW PLAYING</div>
         <div id="g-now" class="g-now">–</div>
         <div id="g-block" class="g-block"></div>
+        <button id="g-skip" class="g-big g-skip" type="button" hidden>👎 Vote to skip</button>
       </section>
       <section class="g-card">
         <div class="g-label">UP NEXT</div>
@@ -322,8 +328,17 @@
       });
     }
 
+    let skipKey = 0;
     function renderState(s) {
       renderQuiz(s.quiz);
+      const k = s.skip;
+      const skipBtn = $("g-skip");
+      skipBtn.hidden = !k;
+      if (k) {
+        skipKey = k.key;
+        skipBtn.disabled = k.voted;
+        skipBtn.textContent = `👎 ${k.voted ? "Voted to skip" : "Vote to skip"} (${k.votes}/${k.need})`;
+      }
       $("g-now").textContent = s.now ? `#${s.now.code}  ${label(s.now)}` : (s.poweredOn === false ? "The TV is off" : "–");
       $("g-block").textContent = s.block || "";
       const ol = $("g-queue");
@@ -412,6 +427,7 @@
       if (conn && conn.open) conn.send({ t: "hello", pid, name });
     });
     $("g-party").addEventListener("click", () => send({ t: "party" }));
+    $("g-skip").addEventListener("click", () => send({ t: "skip", key: skipKey }));
     $("g-search").addEventListener("input", renderResults);
     $("g-by").addEventListener("click", (e) => {
       const picked = e.target.closest("button");

@@ -45,6 +45,13 @@ channels of the era: dial a 4-digit code and your video goes in line.
 - **Birthday mode.** Type a name and the year they were born under the channel guide, and CH 26 plays the hits of their big
   birthdays in order: the year they were born, 10, 13, 16, 18, 21, 30 and so on, two videos each, with a title card for each
   birthday and facts about each year. Works for anyone with a big birthday from 1970 on.
+- **Shuffle by decade.** Tap 70s through 2020s (or 🎲 Random) under the channel guide and CH 04 mixes every genre from that
+  decade. Tap it again for a fresh mix.
+- **Most requested.** The top five videos people have ordered show under Coming up, on this browser. Tap one to order it
+  again, or "Start the count over" before a new party.
+- **Vote to skip.** Phones connected to the remote get a 👎 button. The video skips when more than half of them vote
+  (with one phone, that's one vote). Karaoke singers can't be voted off.
+- **More channels.** 90s R&B (CH 06), Rock Singalong (CH 05) and New Wave 80s (CH 10).
 - **Karaoke Night (CH 27).** Sing-along versions with lyrics on screen. Guests pick a song on their phones to sign up, or the host
   types a singer's name and orders from the 🎤 Karaoke menu tab. The TV announces who's next and who's singing. Karaoke
   versions stay out of the other channels and the quizzes.
@@ -95,14 +102,14 @@ channels of the era: dial a 4-digit code and your video goes in line.
 | Codes | Genre |
 |-------|-------|
 | 1000–1099 | Pop (88) |
-| 1100–1199 | Rock (28) |
+| 1100–1199 | Rock (32) |
 | 1200–1499 | 70s (174) |
 | 1500–1799 | 80s (216) |
 | 1800–1999 | 90s (136) |
 | 2000–2199 | 90s Rock (141) |
 | 2200–2399 | 2000s (98) |
 | 2400–2499 | Hip-Hop (98) |
-| 2500–2599 | Latin (24) |
+| 2500–2599 | Latin (28) |
 | 2600–2699 | Funk (10) |
 | 2700–2799 | Indie (24) |
 | 2800–2899 | Electronic (33) |

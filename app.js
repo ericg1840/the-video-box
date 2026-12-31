@@ -17,6 +17,8 @@
 
   const STORAGE_KEY = "videobox.custom";
   const YEAR_KEY = "videobox.year";
+  const DECADE_KEY = "videobox.decade";
+  const REQUESTS_KEY = "videobox.requests"; // { YouTube id: times asked for }
   const BDAY_KEY = "videobox.birthday";
   const BDAY_VIDEOS = 2;            // videos per birthday before moving on to the next
   // The birthdays worth a stop: [age, what the title card says]
@@ -84,12 +86,25 @@
   const THURSDAY = new Date().getDay() === 4;
   // filed under pop/indie on the menu, but too old for the Modern Mix channel
   const OLDER_POP = ["1000", "1040", "1052", "1054", "1055", "2712", "2713", "2714", "2715", "2716"];
+  const DECADES = [1970, 1980, 1990, 2000, 2010, 2020];
+  const decadeName = (d) => (d < 2000 ? `${d % 100}s` : `${d}s`);
+  const NEW_WAVE = /a-ha|blondie|tears for fears|human league|the police|duran duran|new order|talk talk|depeche mode|talking heads|inxs|eurythmics|kajagoogoo|pet shop boys|men at work|b-52|psychedelic furs|simple minds|the cars|the smiths|billy idol|berlin|erasure|madness|alphaville|spandau ballet|bangles|culture club|soft cell|devo|dexys|toni basil|nena|go-go/i;
+  // the big shout-along anthems, by code
+  const ROCK_SINGALONG = new Set(("1100 1102 1103 1105 1109 1119 1128 1129 1130 1131 " +
+    "1501 1522 1534 1554 1564 1595 1601 1616 1665 1667 1698").split(" "));
   // ch = the channel number shown on the TV's on-screen display
   const BLOCKS = [
     { id: "all", ch: 3, name: "All Hits", tag: "", sub: "Everything, everywhere", genres: null, color: "#ff2bd6" },
     { id: "70s", ch: 7, name: "Totally 70s", tag: "70s", sub: "Disco, glam & AM gold", genres: ["70s"], color: "#ff7a1a" },
     { id: "80s", ch: 8, name: "Totally 80s", tag: "80s", sub: "Big hair, bigger hooks", genres: ["80s"], color: "#ff2bd6" },
     { id: "90s", ch: 9, name: "Totally 90s", tag: "90s", sub: "Pop, R&B & rock", genres: ["90s", "90s-rock"], color: "#19e3d0" },
+    { id: "newwave", ch: 10, name: "New Wave 80s", tag: "WAVE", sub: "Synths, eyeliner & 80s pop", match: (v) => v.genre === "80s" && NEW_WAVE.test(v.artist), color: "#19e3d0" },
+    { id: "90srnb", ch: 6, name: "90s R&B", tag: "90sRB", sub: "New jack swing & slow jams", match: (v) => v.genre === "rnb" && YEAR_OF[v.code] >= 1990 && YEAR_OF[v.code] < 2000, color: "#ff4d8d" },
+    { id: "singalong", ch: 5, name: "Rock Singalong", tag: "ROCK", sub: "Classic anthems everybody knows", match: (v) => ROCK_SINGALONG.has(v.code), color: "#ff7a1a" },
+    // name, tag and sub follow whichever decade is picked
+    { id: "decade", ch: 4, get name() { return `${decadeName(theDecade)} Shuffle`; }, get tag() { return decadeName(theDecade); },
+      get sub() { return `Every genre, ${theDecade} to ${theDecade + 9}`; },
+      match: (v) => Math.floor(YEAR_OF[v.code] / 10) * 10 === theDecade && v.genre !== "xmas" && v.genre !== "newyear", color: "#9dff3b" },
     { id: "grunge", ch: 11, name: "Grunge & Alt Hour", tag: "ALT", sub: "Flannel required", genres: ["90s-rock"], color: "#7b3cff" },
     { id: "2000s", ch: 12, name: "2000s Flashback", tag: "00s", sub: "Y2K pop & nu-metal", genres: ["2000s"], color: "#ffe23d" },
     { id: "country", ch: 13, name: "Country Roads", tag: "CNTRY", sub: "Boots, trucks & heartbreak", genres: ["country"], color: "#ff7a1a" },
@@ -217,6 +232,9 @@
     yearDown: $("year-down"),
     yearUp: $("year-up"),
     yearSpin: $("year-spin"),
+    decadeRow: $("decade-row"),
+    topCard: $("top-card"),
+    topList: $("top-list"),
     tvHelpYear: $("tv-help-year"),
     bumperKicker: $("bumper-kicker"),
     bdayForm: $("bday-form"),
@@ -239,9 +257,11 @@
   const YEARS = [...new Set(Object.values(YEAR_OF))].sort((a, b) => a - b)
     .filter((y) => window.VIDEO_POOL.filter((v) => inYear(v, y)).length >= YEAR_MIN_VIDEOS);
   let theYear = loadYear();
+  let theDecade = loadDecade();
   let bday = loadBirthday();                   // { name, year } or null
   let bdayStep = 0;                            // how many birthday videos have been lined up
   let bdayShown = 0;                           // year of the last birthday title card
+  let requests = loadRequests();
   let favs = new Set(loadList(FAVS_KEY));      // YouTube ids
   let played = loadList(HISTORY_KEY);          // YouTube ids, newest first
   let mode = loadMode();     // selected block id (a BLOCKS id)
@@ -405,6 +425,108 @@
       showChannelOsd();
       vhsGlitch(1400);
     }
+  }
+
+  // ---------- shuffle by decade ----------
+
+  function loadDecade() {
+    let saved = 0;
+    try { saved = Number(localStorage.getItem(DECADE_KEY)); } catch (e) { /* ignore */ }
+    return DECADES.includes(saved) ? saved : 1990;
+  }
+
+  // Pick a decade and tune to its shuffle. Picking it again deals a fresh mix.
+  function setDecade(d) {
+    if (!DECADES.includes(d) || partyBusy()) return;
+    theDecade = d;
+    try { localStorage.setItem(DECADE_KEY, String(d)); } catch (e) { /* ignore */ }
+    if (mode === "decade") tuneIn(); else setMode("decade");
+    if (!poweredOn) powerOn();
+  }
+
+  function renderDecades() {
+    els.decadeRow.querySelectorAll("[data-decade]").forEach((b) =>
+      b.setAttribute("aria-pressed", String(mode === "decade" && Number(b.dataset.decade) === theDecade)));
+  }
+
+  // ---------- most requested ----------
+
+  function loadRequests() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(REQUESTS_KEY) || "{}");
+      return saved && typeof saved === "object" ? saved : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function countRequest(video) {
+    requests[video.id] = (Number(requests[video.id]) || 0) + 1;
+    try { localStorage.setItem(REQUESTS_KEY, JSON.stringify(requests)); } catch (e) { /* ignore */ }
+    renderTop();
+  }
+
+  function renderTop() {
+    const top = catalog().filter((v) => requests[v.id] > 0)
+      .sort((a, b) => requests[b.id] - requests[a.id] || a.code.localeCompare(b.code)).slice(0, 5);
+    els.topCard.hidden = !top.length;
+    els.topList.innerHTML = "";
+    top.forEach((v) => {
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.type = "button";
+      b.title = `Order ${v.code} again`;
+      const code = document.createElement("span");
+      code.className = "q-code";
+      code.textContent = v.code;
+      const name = document.createElement("span");
+      name.className = "top-name";
+      name.textContent = videoLabel(v) || `Video ${v.id}`;
+      const count = document.createElement("b");
+      count.textContent = `×${requests[v.id]}`;
+      b.append(code, name, count);
+      b.addEventListener("click", () => dialCode(v.code));
+      li.appendChild(b);
+      els.topList.appendChild(li);
+    });
+  }
+
+  function clearRequests() {
+    requests = {};
+    try { localStorage.removeItem(REQUESTS_KEY); } catch (e) { /* ignore */ }
+    renderTop();
+  }
+
+  // ---------- guests vote to skip ----------
+
+  let playKey = 0;                  // changes with every video, so a late tap can't skip the next one
+  const skipVotes = new Set();      // phone ids
+
+  const voters = () => new Set(remoteHost ? remoteHost.guests().map((g) => g.pid) : []);
+  const canVoteSkip = () => !!(poweredOn && current && !party && !isSinger(current)); // singers finish their song
+
+  function skipTally() {
+    const here = voters();
+    return { votes: [...skipVotes].filter((pid) => here.has(pid)).length, need: Math.floor(here.size / 2) + 1 };
+  }
+
+  function checkSkip() {
+    const { votes, need } = skipTally();
+    if (!canVoteSkip() || !votes || votes < need) return false;
+    playNext();
+    showOsd("SKIPPED", "BY GUEST VOTE");
+    return true;
+  }
+
+  function voteSkip(guest, key) {
+    if (!canVoteSkip() || key !== playKey) return { ok: false, msg: "Too late for that one" };
+    if (skipVotes.has(guest.pid)) return { ok: false, msg: "You already voted" };
+    skipVotes.add(guest.pid);
+    const { votes, need } = skipTally();
+    if (checkSkip()) return { ok: true, msg: "Skipped!" };
+    showOsd(`SKIP VOTE ${votes} OF ${need}`, "GUESTS CAN VOTE ON THEIR PHONES");
+    remoteChanged();
+    return { ok: true, msg: `Voted. ${votes} of ${need} needed` };
   }
 
   // ---------- The Year Was… ----------
@@ -599,6 +721,7 @@
     }
     queue.splice(pos, 0, item);
     renderQueue();
+    countRequest(video);
     if (!who && !poweredOn) powerOn();
     else cutToSinger();
     if (who) return { ok: true, msg: pos === 0 ? "Added! You're up next" : `Added! #${pos + 1} in line` };
@@ -623,6 +746,8 @@
     endQuiz();
     resetFacts();
     current = item;
+    playKey++;
+    skipVotes.clear();
     delete els.lowerThird.dataset.shownFor;
     els.lowerThird.classList.remove("show");
     // Name That Video: only for videos you didn't pick yourself
@@ -804,6 +929,8 @@
 
   function currentTv() {
     if (tvChoice !== "auto") return tvChoice;
+    if (activeBlock().id === "decade") return theDecade < 1980 ? "70s" : theDecade < 1990 ? "80s" : theDecade < 2000 ? "90s" : "2000s";
+    if (activeBlock().id === "newwave") return "80s";
     if (activeBlock().id === "year") return theYear < 1980 ? "70s" : theYear < 1990 ? "80s" : theYear < 2000 ? "90s" : "2000s";
     return TV_FOR_BLOCK[activeBlock().id] || "90s";
   }
@@ -953,6 +1080,7 @@
       els.guideChips.appendChild(btn);
     });
     renderYear();
+    renderDecades();
     renderBirthday();
     els.singRow.hidden = mode !== "karaoke";
     renderGuideStatus();
@@ -1910,6 +2038,7 @@
       now: !current ? null : current.mystery ? MYSTERY : { ...brief(current.video), taken: !!(current.mine || current.guest) },
       block: activeBlock().name,
       karaoke: mode === "karaoke",
+      skip: canVoteSkip() ? { key: playKey, voted: skipVotes.has(guest.pid), ...skipTally() } : null,
       queue: queue.slice(0, 10).map((q) => Object.assign(isSecret(q) ? { ...MYSTERY } : brief(q.video), { guest: !!q.guest, taken: !!(q.mine || q.guest), from: q.mine ? "the host" : q.from })),
     };
   }
@@ -1950,9 +2079,10 @@
       getState: remoteState,
       onRequest: remoteRequest,
       onStatus: remoteStatus,
-      onJoin: (g) => { if (party) party.join(g.pid, g.label); },
+      onJoin: (g) => { if (party) party.join(g.pid, g.label); remoteChanged(); },
       onRename: (g) => { if (party) party.rename(g.pid, g.label); },
-      onLeave: (g) => { if (party) party.leave(g.pid); },
+      onLeave: (g) => { if (party) party.leave(g.pid); if (!checkSkip()) remoteChanged(); },
+      onSkipVote: voteSkip,
       onAnswer: (g, key, i) => { if (party) party.answer(g.pid, key, i); },
       onParty: partyFromPhone,
     });
@@ -1973,6 +2103,12 @@
   remoteEls.start.addEventListener("click", startRemote);
   remoteEls.stop.addEventListener("click", stopRemote);
   $("party-open").addEventListener("click", openParty);
+  els.decadeRow.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    setDecade(b.dataset.decade ? Number(b.dataset.decade) : pick(DECADES.filter((d) => mode !== "decade" || d !== theDecade)));
+  });
+  $("top-clear").addEventListener("click", clearRequests);
 
   // ---------- TV mode: big picture, remote-friendly keys, fullscreen, screen kept awake ----------
 
@@ -2081,6 +2217,7 @@
   renderVhsButton();
   renderToggles();
   renderHistory();
+  renderTop();
   renderMenuTabs();
   renderMenu();
   renderTicker();

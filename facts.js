@@ -329,5 +329,6 @@ window.ARTIST_FACTS = {
   "Johnny Cash": ["He recorded live albums at Folsom and San Quentin prisons."],
   "Talking Heads": ["Three of the members met at art school, the Rhode Island School of Design."],
   "Wham!": ["In 1985 Wham! became the first Western pop group to tour China."],
+  "Sisqó": ["He made his name as the lead singer of the R&B group Dru Hill.", "\"Thong Song\" borrows its strings from a version of the Beatles' \"Eleanor Rigby\"."],
   "TLC": ["The name is the members' nicknames: T-Boz, Left Eye and Chilli."],
 };

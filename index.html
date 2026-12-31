@@ -125,6 +125,17 @@
       <div id="guide-chips" class="block-chips"></div>
       <p id="guide-now" class="guide-now" role="status"></p>
 
+      <h3 class="guide-sub" id="decade-label">Shuffle by decade</h3>
+      <div class="year-row" id="decade-row" role="group" aria-labelledby="decade-label">
+        <button type="button" class="year-btn" data-decade="1970" aria-pressed="false">70s</button>
+        <button type="button" class="year-btn" data-decade="1980" aria-pressed="false">80s</button>
+        <button type="button" class="year-btn" data-decade="1990" aria-pressed="false">90s</button>
+        <button type="button" class="year-btn" data-decade="2000" aria-pressed="false">2000s</button>
+        <button type="button" class="year-btn" data-decade="2010" aria-pressed="false">2010s</button>
+        <button type="button" class="year-btn" data-decade="2020" aria-pressed="false">2020s</button>
+        <button type="button" class="year-btn">🎲 Random</button>
+      </div>
+
       <h3 class="guide-sub" id="year-label">The year was…</h3>
       <div class="year-row" role="group" aria-labelledby="year-label">
         <button id="year-down" type="button" class="year-btn" aria-label="Previous year">◀</button>
@@ -184,6 +195,12 @@
       <div class="coming-up">
         <h2>Coming up</h2>
         <ol id="queue" class="queue"></ol>
+      </div>
+
+      <div id="top-card" class="top-card" hidden>
+        <h2>🏆 Most requested</h2>
+        <ol id="top-list" class="top-list"></ol>
+        <button id="top-clear" class="top-clear" type="button">Start the count over</button>
       </div>
 
       <details id="history" class="history">

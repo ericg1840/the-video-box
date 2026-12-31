@@ -1628,6 +1628,20 @@ html.tvmode .history { display: none; }
 .year-btn:hover:not(:disabled) { background: #ffb347; color: var(--ink); }
 .year-btn:disabled { opacity: 0.35; cursor: default; }
 
+/* ===== Shuffle by decade, most requested, vote to skip ===== */
+#decade-row { flex-wrap: wrap; }
+#decade-row .year-btn[aria-pressed="true"] { background: #ffb347; color: var(--ink); }
+.top-card h2 { font-family: var(--chunky); font-weight: 400; margin: 18px 0 8px; font-size: 1.1rem; color: var(--magenta); letter-spacing: 0.04em; }
+.top-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.top-list button { width: 100%; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; text-align: left; padding: 6px 8px; border-radius: 8px; border: 2px solid var(--ink); background: var(--panel-2); font-size: 0.9rem; }
+.top-list .top-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top-list b { color: var(--yellow); }
+.top-clear { margin-top: 6px; background: transparent; border: 0; padding: 4px 0; color: var(--muted); text-decoration: underline; font-size: 0.8rem; }
+.g-skip { margin-top: 10px; }
+.g-skip[hidden] { display: none; }
+.g-skip:disabled { opacity: 0.55; }
+html.tvmode .top-clear, html.tvmode .top-list li:nth-child(n+4) { display: none; }
+
 /* ===== Party Quiz: TV side ===== */
 .remote-btn.party-btn { background: var(--yellow); }
 .party {

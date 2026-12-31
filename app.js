@@ -336,7 +336,7 @@
     const s = input.trim();
     if (/^[\w-]{11}$/.test(s)) return s;
     try {
-      const url = new URL(s);
+      const url = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`); // "youtube.com/watch?v=..." is fine too
       if (url.hostname.endsWith("youtu.be")) {
         const id = url.pathname.slice(1, 12);
         return /^[\w-]{11}$/.test(id) ? id : null;
@@ -704,7 +704,7 @@
   }
 
   // Your orders go ahead of phantom callers, behind your earlier orders.
-  // `who` is set for a phone guest ({ id, label }): their orders queue behind yours and earlier guests'.
+  // `who` is set for a phone guest ({ id, pid, label }): their orders queue behind yours and earlier guests'.
   function order(video, who) {
     // (a karaoke song the channel is playing to itself can still be signed up for)
     if (current && current.video.id === video.id && !(video.genre === "karaoke" && !isSinger(current))) return { ok: false, msg: who ? "That one's on the air now!" : "ON THE AIR NOW!" };
@@ -714,7 +714,7 @@
     // your orders go ahead of guests', except that singers take turns
     let pos = queue.findIndex((q) => !q.mine && !((who || video.genre === "karaoke") && q.guest));
     if (pos === -1) pos = queue.length;
-    const item = who ? { video, from: who.label, guest: true, gid: who.id } : { video, from: "YOU", mine: true };
+    const item = who ? { video, from: who.label, guest: true, gid: phoneId(who) } : { video, from: "YOU", mine: true };
     if (!who && video.genre === "karaoke") {
       item.singer = els.singer.value.trim();
       els.singer.value = ""; // ready for the next person
@@ -872,6 +872,7 @@
     document.title = "The Video Box";
     sweep(1800, 40, 0.4, 0.05);
     renderMenu();
+    remoteChanged(); // phones show that the TV is off
     later(() => els.screen.classList.add("dot"), 450);
     later(() => {
       els.screen.classList.remove("dot");
@@ -1361,6 +1362,7 @@
       setLcd(null, current && current.mystery ? "GUESS IT FIRST!" : "TURN ON THE TV FIRST", true);
     } else {
       toggleFav(current.video);
+      renderMenu(); // its heart in the menu
       setLcd(null, favs.has(current.video.id) ? "♥ ADDED TO FAVORITES" : "REMOVED FROM FAVORITES", true);
     }
     resetLcdSoon();
@@ -1667,6 +1669,8 @@
     resetFacts();
     hideOverlays();
     current = { video, from: "THE PARTY", mystery: true };
+    playKey++;
+    skipVotes.clear();
     burstStatic();
     if (playerReady) loadCurrent();
     renderNowPlaying();
@@ -1761,7 +1765,30 @@
     lcdResetTimer = setTimeout(() => { dialed = ""; setLcd(null, "ENTER VIDEO CODE"); }, 2600);
   }
 
+  // A code that's being dialed for you, or is complete and about to connect.
+  let pendingCode = "";
+  let dialTimers = [];
+
+  function clearPending() {
+    dialTimers.forEach(clearTimeout);
+    dialTimers = [];
+    pendingCode = "";
+  }
+
+  // Put a pending code through right away, so starting another one can't garble or lose it.
+  function finishPending() {
+    if (!pendingCode) return;
+    const code = pendingCode;
+    clearPending();
+    submitCode(code);
+  }
+
   function pressKey(key) {
+    if (key === "*") clearPending(); else finishPending();
+    pushKey(key);
+  }
+
+  function pushKey(key) {
     const btn = els.keypad.querySelector(`[data-key="${CSS.escape(key)}"]`);
     if (btn) {
       btn.classList.add("pressed");
@@ -1777,18 +1804,27 @@
     }
     if (key === "#") {
       const pool = blockPool();
-      if (pool.length) submitCode(pick(pool).code);
+      // skip what's on now or already ordered: those would only get a busy signal
+      const taken = new Set(queue.filter((q) => q.mine || q.guest).concat(current || []).map((q) => q.video.id));
+      const fresh = pool.filter((v) => !taken.has(v.id));
+      if (pool.length) submitCode(pick(fresh.length ? fresh : pool).code);
       return;
     }
     if (dialed.length >= CODE_LEN) dialed = "";
     dialed += key;
     setLcd(null, dialed.length < CODE_LEN ? "KEEP DIALING…" : "CONNECTING…");
-    if (dialed.length === CODE_LEN) setTimeout(() => submitCode(dialed), 250);
+    if (dialed.length === CODE_LEN) {
+      pendingCode = dialed;
+      dialTimers.push(setTimeout(finishPending, 250));
+    }
   }
 
   function dialCode(code) {
+    if (code === pendingCode) return; // a double tap
+    finishPending();
     dialed = "";
-    code.split("").forEach((d, i) => setTimeout(() => pressKey(d), i * 140));
+    pendingCode = code;
+    dialTimers = code.split("").map((d, i) => setTimeout(() => pushKey(d), i * 140));
   }
 
   function submitCode(code) {
@@ -1939,6 +1975,7 @@
     current.video.title = data.title;
     current.video.artist = data.author || "";
     if (c) { c.title = current.video.title; c.artist = current.video.artist; saveCustom(); }
+    hayCache.clear(); // so search finds it by its new title
     renderMenu();
     renderTicker();
     renderNowPlaying();
@@ -2045,14 +2082,17 @@
 
   function remoteChanged() { if (remoteHost) remoteHost.broadcast(); }
 
+  // A phone's lasting id, so its limits still hold after it drops and reconnects.
+  function phoneId(who) { return who.pid || who.id; }
+
   function remoteRequest(code, who) {
     const video = byCode(code);
     if (!video || video.genre === "custom") return { ok: false, msg: "Unknown video" };
     if (broken.has(video.id)) return { ok: false, msg: "That video isn't available" };
     const now = Date.now();
-    if (now - (lastGuestReq[who.id] || 0) < GUEST_GAP_MS) return { ok: false, msg: "Slow down a second" };
-    if (queue.filter((q) => q.gid === who.id).length >= GUEST_MAX) return { ok: false, msg: `You have ${GUEST_MAX} videos waiting. Wait for one to play.` };
-    lastGuestReq[who.id] = now;
+    if (now - (lastGuestReq[phoneId(who)] || 0) < GUEST_GAP_MS) return { ok: false, msg: "Slow down a second" };
+    if (queue.filter((q) => q.gid === phoneId(who)).length >= GUEST_MAX) return { ok: false, msg: `You have ${GUEST_MAX} videos waiting. Wait for one to play.` };
+    lastGuestReq[phoneId(who)] = now;
     const res = order(video, who);
     if (res.ok && video.genre === "karaoke") res.msg = `You're on the list! ${res.msg.replace("Added! ", "")}`;
     return res;
@@ -2227,6 +2267,8 @@
     tvMode = true;
     root.classList.add("tvmode");
     els.tvModeBtn.setAttribute("aria-pressed", "true");
+    startRemote();
+    holdScreenAwake();
     els.power.focus({ preventScroll: true });
   }
 })();

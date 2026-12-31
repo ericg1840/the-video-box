@@ -226,6 +226,7 @@
     let retryTimer = 0;
     let queuedCodes = new Set();
     let nowCode = "";
+    let listed = "";      // what the results list is showing
 
     function setStatus(text, ok) {
       const el = $("g-status");
@@ -364,20 +365,26 @@
     function renderResults() {
       const tokens = norm($("g-search").value).split(" ").filter(Boolean);
       const ul = $("g-results");
-      ul.innerHTML = "";
       if (!tokens.length && !singing) {
+        listed = "";
         ul.innerHTML = '<li class="g-hint">Type an artist, a song or a 4-digit code.</li>';
         return;
       }
       // karaoke versions show up on the karaoke channel (all of them), or when you ask for them
       const wanted = (v) => singing ? v.genre === "karaoke" : v.genre !== "karaoke" || tokens.includes("karaoke");
       const found = catalog.filter((v) => wanted(v) && tokens.every((t) => hay[searchBy].get(v.code).includes(t))).slice(0, singing ? 100 : 40);
+      const stateOf = (v) => v.code === nowCode ? "ON NOW" : queuedCodes.has(v.code) ? "IN LINE" : singing ? "SING" : "ADD";
+      // the TV sends news all the time: only redraw when the list changes, so buttons aren't swapped out mid-tap
+      const look = found.map((v) => v.code + stateOf(v)).join();
+      if (look && look === listed) return;
+      listed = look;
+      ul.innerHTML = "";
       if (!found.length) { ul.innerHTML = '<li class="g-hint">No matches.</li>'; return; }
       found.forEach((v) => {
         const li = document.createElement("li");
         const btn = document.createElement("button");
         btn.type = "button";
-        const state = v.code === nowCode ? "ON NOW" : queuedCodes.has(v.code) ? "IN LINE" : singing ? "SING" : "ADD";
+        const state = stateOf(v);
         btn.innerHTML = `<b></b><span></span><em></em>`;
         btn.querySelector("b").textContent = v.code;
         btn.querySelector("span").textContent = label(v);
@@ -400,11 +407,14 @@
       clearTimeout(retryTimer);
       if (!hasPeer()) { setStatus("Can't load the connection library", false); return; }
       setStatus("Connecting…", false);
-      try { if (peer) peer.destroy(); } catch (e) { /* ignore */ }
-      peer = new window.peerjs.Peer({ debug: 0 });
-      const retry = (text, ms) => { setStatus(text, false); clearTimeout(retryTimer); retryTimer = setTimeout(connect, ms); };
+      const old = peer;
+      const me = peer = new window.peerjs.Peer({ debug: 0 });
+      // Closing the old connection fires its events; every handler below ignores a peer that's been replaced.
+      try { if (old) old.destroy(); } catch (e) { /* ignore */ }
+      const retry = (text, ms) => { if (peer !== me) return; setStatus(text, false); clearTimeout(retryTimer); retryTimer = setTimeout(connect, ms); };
       peer.on("open", () => {
-        conn = peer.connect(PREFIX + room, { reliable: true });
+        if (peer !== me || (conn && conn.open)) return; // "open" also fires when only the broker link comes back
+        conn = me.connect(PREFIX + room, { reliable: true });
         conn.on("open", () => { setStatus("Connected ✓", true); conn.send({ t: "hello", pid, name: cleanName(nameInput.value) }); });
         conn.on("data", (m) => {
           if (!m) return;
@@ -415,10 +425,13 @@
         conn.on("error", () => retry("Lost the TV, reconnecting…", 2000));
       });
       peer.on("error", (err) => {
+        if (conn && conn.open) return; // only the broker had trouble; we're still talking to the TV directly
         if (err && err.type === "peer-unavailable") retry("Can't find that TV. Is TV mode open? Retrying…", 4000);
         else retry("Connection problem, retrying…", 4000);
       });
-      peer.on("disconnected", () => { try { peer.reconnect(); } catch (e) { /* ignore */ } });
+      peer.on("disconnected", () => {
+        setTimeout(() => { if (peer === me) { try { me.reconnect(); } catch (e) { /* ignore */ } } }, 3000);
+      });
     }
 
     nameInput.addEventListener("change", () => {

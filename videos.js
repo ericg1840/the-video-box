@@ -1134,6 +1134,7 @@ window.VIDEO_POOL = [
   { code: "2294", id: "R7UrFYvl5TE", title: "Since U Been Gone", artist: "Kelly Clarkson", genre: "2000s" },
   { code: "2295", id: "mW1dbiD_zDk", title: "Get the Party Started", artist: "P!nk", genre: "2000s" },
   { code: "2296", id: "Cwkej79U3ek", title: "A Thousand Miles", artist: "Vanessa Carlton", genre: "2000s" },
+  { code: "2297", id: "Oai1V7kaFBk", title: "Thong Song", artist: "Sisqó", genre: "2000s" },
   // More 80s
   { code: "1692", id: "wTP2RUD_cL0", title: "Money for Nothing", artist: "Dire Straits", genre: "80s" },
   { code: "1693", id: "AAZQaYKZMTI", title: "White Wedding", artist: "Billy Idol", genre: "80s" },

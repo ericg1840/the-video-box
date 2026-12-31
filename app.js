@@ -190,6 +190,7 @@
     guideNow: $("guide-now"),
     search: $("search"),
     searchCount: $("search-count"),
+    searchBy: $("search-by"),
     lcd: document.querySelector(".lcd"),
     lcdDigits: $("lcd-digits"),
     lcdMsg: $("lcd-msg"),
@@ -1016,13 +1017,17 @@
       .replace(/[^a-z0-9]+/g, " ").trim();
   }
 
+  const SEARCH_HINTS = { all: "Search artist, song, genre or code…", song: "Search song titles…", artist: "Search artists…" };
+  let searchBy = "all"; // "all", "song" (titles only) or "artist"
   const hayCache = new Map();
   function haystack(v) {
-    let h = hayCache.get(v.id);
+    const key = `${searchBy} ${v.id}`;
+    let h = hayCache.get(key);
     if (h === undefined) {
-      h = norm(`${v.code} ${v.artist} ${v.title} ${GENRE_LABELS[v.genre] || v.genre} ${YEAR_OF[v.code] || ""}`);
+      h = norm(searchBy === "song" ? v.title : searchBy === "artist" ? v.artist :
+        `${v.code} ${v.artist} ${v.title} ${GENRE_LABELS[v.genre] || v.genre} ${YEAR_OF[v.code] || ""}`);
       h += " " + h.replace(/ /g, ""); // so "acdc" finds "AC/DC"
-      hayCache.set(v.id, h);
+      hayCache.set(key, h);
     }
     return h;
   }
@@ -1062,7 +1067,8 @@
     if (!results.length) {
       const li = document.createElement("li");
       li.className = "menu-empty";
-      li.textContent = searching ? "No matches. Try an artist, a song title or part of one." : "Nothing here yet.";
+      li.textContent = searching ? (searchBy === "all" ? "No matches. Try an artist, a song title or part of one." :
+        `No ${searchBy} matches. Try part of the name, or switch to All.`) : "Nothing here yet.";
       els.menuList.appendChild(li);
       return;
     }
@@ -1857,6 +1863,15 @@
     query = els.search.value;
     renderMenuTabs();
     renderMenu();
+  });
+  els.searchBy.addEventListener("click", (e) => {
+    const picked = e.target.closest("button");
+    if (!picked) return;
+    searchBy = picked.dataset.by;
+    els.searchBy.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === picked)));
+    els.search.placeholder = SEARCH_HINTS[searchBy];
+    renderMenu();
+    els.search.focus();
   });
   els.search.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {

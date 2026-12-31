@@ -648,6 +648,9 @@ kbd {
   outline: none;
 }
 .search input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(25, 227, 208, 0.25); }
+.search-by { display: flex; gap: 6px; }
+.search-by button { padding: 8px 14px; border-radius: 999px; border: 2px solid var(--ink); background: var(--panel-2); font-size: 0.85rem; }
+.search-by button[aria-pressed="true"] { background: var(--yellow); color: var(--ink); }
 .search-count { font-family: var(--pixel); font-size: 1.2rem; color: var(--yellow); }
 
 .menu-empty { grid-column: 1 / -1; font-family: var(--pixel); font-size: 1.3rem; color: var(--muted); padding: 8px 2px; }

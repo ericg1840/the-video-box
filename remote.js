@@ -157,7 +157,13 @@
     const catalog = (window.VIDEO_POOL || []).slice();
     const byCode = new Map(catalog.map((v) => [v.code, v]));
     const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
-    const hay = new Map(catalog.map((v) => [v.code, norm(`${v.code} ${v.artist} ${v.title} ${v.genre}`)]));
+    const squash = (s) => `${s} ${s.replace(/ /g, "")}`; // so "acdc" finds "AC/DC"
+    const hay = {
+      all: new Map(catalog.map((v) => [v.code, squash(norm(`${v.code} ${v.artist} ${v.title} ${v.genre}`))])),
+      song: new Map(catalog.map((v) => [v.code, squash(norm(v.title))])),
+      artist: new Map(catalog.map((v) => [v.code, squash(norm(v.artist))])),
+    };
+    let searchBy = "all";
 
     const root = document.createElement("main");
     root.id = "guest-root";
@@ -185,6 +191,11 @@
       <section class="g-card">
         <label id="g-pick" class="g-label" for="g-search">PICK A VIDEO</label>
         <input id="g-search" class="g-input" type="search" placeholder="Search artist, song or code…" autocomplete="off">
+        <div id="g-by" class="search-by" role="group" aria-label="Search by">
+          <button type="button" data-by="all" aria-pressed="true">All</button>
+          <button type="button" data-by="song" aria-pressed="false">Song</button>
+          <button type="button" data-by="artist" aria-pressed="false">Artist</button>
+        </div>
         <ul id="g-results" class="g-results"></ul>
       </section>
       <div id="g-toast" class="g-toast" role="status" aria-live="polite"></div>`;
@@ -342,7 +353,7 @@
       }
       // karaoke versions show up on the karaoke channel (all of them), or when you ask for them
       const wanted = (v) => singing ? v.genre === "karaoke" : v.genre !== "karaoke" || tokens.includes("karaoke");
-      const found = catalog.filter((v) => wanted(v) && tokens.every((t) => hay.get(v.code).includes(t))).slice(0, singing ? 100 : 40);
+      const found = catalog.filter((v) => wanted(v) && tokens.every((t) => hay[searchBy].get(v.code).includes(t))).slice(0, singing ? 100 : 40);
       if (!found.length) { ul.innerHTML = '<li class="g-hint">No matches.</li>'; return; }
       found.forEach((v) => {
         const li = document.createElement("li");
@@ -399,6 +410,13 @@
     });
     $("g-party").addEventListener("click", () => send({ t: "party" }));
     $("g-search").addEventListener("input", renderResults);
+    $("g-by").addEventListener("click", (e) => {
+      const picked = e.target.closest("button");
+      if (!picked) return;
+      searchBy = picked.dataset.by;
+      $("g-by").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === picked)));
+      renderResults();
+    });
     renderResults();
     connect();
   }

@@ -79,8 +79,9 @@ channels of the era: dial a 4-digit code and your video goes in line.
   their name on the TV ("📱 Dana", "REQUESTED FROM DANA"), and are limited to 3 waiting per phone with a short pause
   between taps. It's peer-to-peer (WebRTC via PeerJS, vendored in `vendor/`), so there is no server to run; PeerJS's free
   public broker is only used to introduce the phone to the TV. Strict networks (some guest Wi-Fi) can block it.
-- **Search** the menu by artist, song, genre or code (accents and punctuation don't matter, so
-  `sinead` finds Sinéad and `acdc` finds AC/DC). Press `/` to jump to the search box, `Enter` to
+- **Search** the menu by artist, song, genre or code, or switch to **Song** or **Artist** to match only titles or
+  only artists (also on the phone remote). Accents and punctuation don't matter, so
+  `sinead` finds Sinéad and `acdc` finds AC/DC. Press `/` to jump to the search box, `Enter` to
   order when there's exactly one match, `Esc` to clear.
 - **Channel guide.** Pick a programming block (Totally 70s/80s/90s, Grunge & Alt Hour, 2000s
   Flashback, Country Roads, Throwback Mix — "Throwback Thursday" on Thursdays) and the phantom
@@ -99,7 +100,7 @@ channels of the era: dial a 4-digit code and your video goes in line.
 | 1500–1799 | 80s (216) |
 | 1800–1999 | 90s (136) |
 | 2000–2199 | 90s Rock (141) |
-| 2200–2399 | 2000s (97) |
+| 2200–2399 | 2000s (98) |
 | 2400–2499 | Hip-Hop (57) |
 | 2500–2599 | Latin (24) |
 | 2600–2699 | Funk (10) |

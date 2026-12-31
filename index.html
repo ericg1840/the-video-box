@@ -221,6 +221,11 @@
     <div class="search">
       <label class="sr-only" for="search">Search the menu</label>
       <input id="search" type="search" placeholder="Search artist, song, genre or code…" autocomplete="off" spellcheck="false">
+      <div class="search-by" id="search-by" role="group" aria-label="Search by">
+        <button type="button" data-by="all" aria-pressed="true">All</button>
+        <button type="button" data-by="song" aria-pressed="false">Song</button>
+        <button type="button" data-by="artist" aria-pressed="false">Artist</button>
+      </div>
       <span id="search-count" class="search-count" role="status"></span>
     </div>
     <ul id="menu-list" class="menu-list"></ul>

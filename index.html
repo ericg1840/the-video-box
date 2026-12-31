@@ -192,9 +192,9 @@
       </details>
 
       <div id="remote-card" class="remote-card">
-        <h2>Phone remote</h2>
-        <button id="remote-start" class="remote-btn" type="button">📱 Let guests pick the next video</button>
-        <button id="party-open" class="remote-btn party-btn" type="button">🎉 Play a party quiz</button>
+        <h2>📱 Phone remote</h2>
+        <p class="card-sub">Guests use their phones to add songs to Coming up.</p>
+        <button id="remote-start" class="remote-btn" type="button">Turn on phone remote</button>
         <div id="remote-live" hidden>
           <div class="remote-row">
             <div id="remote-qr" class="remote-qr" aria-label="QR code for the phone remote"></div>
@@ -208,6 +208,12 @@
           <p id="remote-note" class="remote-note" role="status"></p>
           <button id="remote-stop" class="remote-btn small" type="button">Turn off phone remote</button>
         </div>
+      </div>
+
+      <div class="remote-card party-card">
+        <h2>🎉 Party quiz</h2>
+        <p class="card-sub">A 10-question game. Guests guess on their phones and the TV keeps score.</p>
+        <button id="party-open" class="remote-btn party-btn" type="button">Start a party quiz</button>
       </div>
     </section>
   </main>

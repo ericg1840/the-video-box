@@ -1233,6 +1233,8 @@ window.VIDEO_POOL = [
   { code: "2456", id: "H58vbez_m4E", title: "Not Like Us", artist: "Kendrick Lamar", genre: "hip-hop" },
   { code: "2457", id: "qYx7YG0RsFY", title: "I Love College", artist: "Asher Roth", genre: "hip-hop" },
   { code: "2458", id: "7ZAYzLjQAd4", title: "Still Tippin' ft. Slim Thug & Paul Wall", artist: "Mike Jones", genre: "hip-hop" },
+  { code: "2459", id: "8UFIYGkROII", title: "Crank That (Soulja Boy)", artist: "Soulja Boy", genre: "hip-hop" },
+  { code: "2460", id: "47Fbo4kU2AU", title: "Kiss Me Thru The Phone ft. Sammie", artist: "Soulja Boy", genre: "hip-hop" },
   { code: "1084", id: "vBynw9Isr28", title: "Abracadabra", artist: "Lady Gaga", genre: "pop" },
   { code: "1085", id: "aSugSGCC12I", title: "Manchild", artist: "Sabrina Carpenter", genre: "pop" },
   { code: "1086", id: "u2ah9tWTkmk", title: "Ordinary", artist: "Alex Warren", genre: "pop" },

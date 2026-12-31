@@ -1284,6 +1284,7 @@ window.VIDEO_POOL = [
   { code: "2495", id: "Wt88GMJmVk0", title: "Let Me Blow Ya Mind ft. Gwen Stefani", artist: "Eve", genre: "hip-hop" },
   { code: "2496", id: "GtUVQei3nX4", title: "Drop It Like It's Hot ft. Pharrell", artist: "Snoop Dogg", genre: "hip-hop" },
   { code: "2497", id: "WeYsTmIzjkw", title: "Because I Got High", artist: "Afroman", genre: "hip-hop" },
+  { code: "2498", id: "WEYMaSoXQUM", title: "Pop, Lock & Drop It", artist: "Huey", genre: "hip-hop" },
   { code: "1084", id: "vBynw9Isr28", title: "Abracadabra", artist: "Lady Gaga", genre: "pop" },
   { code: "1085", id: "aSugSGCC12I", title: "Manchild", artist: "Sabrina Carpenter", genre: "pop" },
   { code: "1086", id: "u2ah9tWTkmk", title: "Ordinary", artist: "Alex Warren", genre: "pop" },

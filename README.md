@@ -101,7 +101,7 @@ channels of the era: dial a 4-digit code and your video goes in line.
 | 1800–1999 | 90s (136) |
 | 2000–2199 | 90s Rock (141) |
 | 2200–2399 | 2000s (98) |
-| 2400–2499 | Hip-Hop (64) |
+| 2400–2499 | Hip-Hop (89) |
 | 2500–2599 | Latin (24) |
 | 2600–2699 | Funk (10) |
 | 2700–2799 | Indie (24) |

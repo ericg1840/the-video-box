@@ -177,7 +177,6 @@
       <section class="g-card g-namecard">
         <label class="g-label" for="g-name">YOUR NAME (SHOWN ON THE TV)</label>
         <input id="g-name" class="g-input" maxlength="14" placeholder="Optional" autocomplete="nickname">
-        <button id="g-party" class="g-big g-partybtn" type="button">🎉 Start a party quiz on the TV</button>
       </section>
       <section class="g-card">
         <div class="g-label">NOW PLAYING</div>
@@ -197,6 +196,10 @@
           <button type="button" data-by="artist" aria-pressed="false">Artist</button>
         </div>
         <ul id="g-results" class="g-results"></ul>
+      </section>
+      <section class="g-card g-partycard">
+        <div class="g-label">🎉 PARTY QUIZ (A SEPARATE GAME)</div>
+        <button id="g-party" class="g-big g-partybtn" type="button">Start a party quiz on the TV</button>
       </section>
       <div id="g-toast" class="g-toast" role="status" aria-live="polite"></div>`;
     document.body.appendChild(root);

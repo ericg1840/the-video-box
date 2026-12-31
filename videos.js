@@ -1225,6 +1225,7 @@ window.VIDEO_POOL = [
   { code: "3429", id: "rxRvDpF2FDA", title: "I'm Sprung", artist: "T-Pain", genre: "rnb" },
   { code: "3430", id: "dBrRBZy8OTs", title: "Buy U A Drank (Shawty Snappin') ft. Yung Joc", artist: "T-Pain", genre: "rnb" },
   { code: "3431", id: "Lt2wjJlP2N4", title: "Bartender ft. Akon", artist: "T-Pain", genre: "rnb" },
+  { code: "3432", id: "QjgZZGo881E", title: "I'm N Luv (Wit a Stripper) ft. Mike Jones", artist: "T-Pain", genre: "rnb" },
   { code: "2455", id: "UTHLKHL_whs", title: "INDUSTRY BABY", artist: "Lil Nas X & Jack Harlow", genre: "hip-hop" },
   { code: "2723", id: "Zd9jeJk2UHQ", title: "Chaise Longue", artist: "Wet Leg", genre: "indie" },
   { code: "1083", id: "V9PVRfjEBTI", title: "BIRDS OF A FEATHER", artist: "Billie Eilish", genre: "pop" },
